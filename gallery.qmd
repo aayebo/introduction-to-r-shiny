@@ -1,66 +1,78 @@
-# Application gallery {.unnumbered}
 
-Run each application from the project root using `shiny::runApp("apps/NAME")`. Source archives are available below. Browser builds are optional and must be exported and tested before publishing.
+# Application Gallery {.unnumbered}
 
-| Application | Source |
+Explore the companion applications developed for *Introduction to R Shiny: Building Interactive Web Applications for Data Science, Statistics, and Research*.
+
+These applications illustrate practical concepts in mathematics, statistics, data science, and biomedical research.
+
+## Interactive Application Showcase
+
+Selected applications can be launched directly in your web browser without installing R or RStudio.
+
+::: {.callout-note}
+The first launch may take a few moments while the browser initializes the R environment.
+:::
+
+| Application | Description | Interactive Demo | Source Code |
+|---|---|---|---|
+| Mathematical Explorer | Explore mathematical concepts interactively. | [Launch App](browser-apps/capstone-math/index.html) | [Download](downloads/capstone-math.zip) |
+| Statistical Explorer | Investigate statistical concepts and methods. | [Launch App](browser-apps/capstone-statistics/index.html) | [Download](downloads/capstone-statistics.zip) |
+| Statistical Simulation | Explore probability through simulation. | [Launch App](browser-apps/ch09-example01/index.html) | [Download](downloads/ch09-example01.zip) |
+
+## Capstone Projects
+
+These comprehensive projects demonstrate the use of Shiny in applied research and scientific computing.
+
+| Application | Source Code |
 |---|---|
-| `capstone-math` | [Download](downloads/capstone-math.zip) |
-| `capstone-meta` | [Download](downloads/capstone-meta.zip) |
-| `capstone-public-health` | [Download](downloads/capstone-public-health.zip) |
-| `capstone-statistics` | [Download](downloads/capstone-statistics.zip) |
-| `capstone-survival` | [Download](downloads/capstone-survival.zip) |
-| `capstone-wellness` | [Download](downloads/capstone-wellness.zip) |
-| `ch01-example03` | [Download](downloads/ch01-example03.zip) |
-| `ch01-example04` | [Download](downloads/ch01-example04.zip) |
-| `ch02-example01` | [Download](downloads/ch02-example01.zip) |
-| `ch02-example02` | [Download](downloads/ch02-example02.zip) |
-| `ch02-example03` | [Download](downloads/ch02-example03.zip) |
-| `ch02-example04` | [Download](downloads/ch02-example04.zip) |
-| `ch02-example05` | [Download](downloads/ch02-example05.zip) |
-| `ch03-example01` | [Download](downloads/ch03-example01.zip) |
-| `ch03-example02` | [Download](downloads/ch03-example02.zip) |
-| `ch03-example03` | [Download](downloads/ch03-example03.zip) |
-| `ch03-example05` | [Download](downloads/ch03-example05.zip) |
-| `ch04-example01` | [Download](downloads/ch04-example01.zip) |
-| `ch04-example02` | [Download](downloads/ch04-example02.zip) |
-| `ch04-example03` | [Download](downloads/ch04-example03.zip) |
-| `ch04-example04` | [Download](downloads/ch04-example04.zip) |
-| `ch04-example05` | [Download](downloads/ch04-example05.zip) |
-| `ch05-example01` | [Download](downloads/ch05-example01.zip) |
-| `ch05-example02` | [Download](downloads/ch05-example02.zip) |
-| `ch05-example03` | [Download](downloads/ch05-example03.zip) |
-| `ch05-example04` | [Download](downloads/ch05-example04.zip) |
-| `ch06-example01` | [Download](downloads/ch06-example01.zip) |
-| `ch06-example02` | [Download](downloads/ch06-example02.zip) |
-| `ch06-example03` | [Download](downloads/ch06-example03.zip) |
-| `ch06-example04` | [Download](downloads/ch06-example04.zip) |
-| `ch07-example01` | [Download](downloads/ch07-example01.zip) |
-| `ch07-example02` | [Download](downloads/ch07-example02.zip) |
-| `ch07-example03` | [Download](downloads/ch07-example03.zip) |
-| `ch07-example04` | [Download](downloads/ch07-example04.zip) |
-| `ch08-example01` | [Download](downloads/ch08-example01.zip) |
-| `ch08-example02` | [Download](downloads/ch08-example02.zip) |
-| `ch08-example03` | [Download](downloads/ch08-example03.zip) |
-| `ch08-example04` | [Download](downloads/ch08-example04.zip) |
-| `ch09-example01` | [Download](downloads/ch09-example01.zip) |
-| `ch09-example02` | [Download](downloads/ch09-example02.zip) |
-| `ch09-example03` | [Download](downloads/ch09-example03.zip) |
-| `ch09-example04` | [Download](downloads/ch09-example04.zip) |
-| `ch10-example01` | [Download](downloads/ch10-example01.zip) |
-| `ch10-example02` | [Download](downloads/ch10-example02.zip) |
-| `ch10-example03` | [Download](downloads/ch10-example03.zip) |
-| `ch10-example04` | [Download](downloads/ch10-example04.zip) |
-| `ch11-example01` | [Download](downloads/ch11-example01.zip) |
-| `ch11-example02` | [Download](downloads/ch11-example02.zip) |
-| `ch11-example03` | [Download](downloads/ch11-example03.zip) |
-| `ch11-example04` | [Download](downloads/ch11-example04.zip) |
-| `ch12-example01` | [Download](downloads/ch12-example01.zip) |
-| `ch12-example02` | [Download](downloads/ch12-example02.zip) |
-| `ch12-example03` | [Download](downloads/ch12-example03.zip) |
-| `ch12-example04` | [Download](downloads/ch12-example04.zip) |
-| `ch13-example01` | [Download](downloads/ch13-example01.zip) |
-| `ch13-example02` | [Download](downloads/ch13-example02.zip) |
-| `ch14-example01` | [Download](downloads/ch14-example01.zip) |
-| `ch14-example02` | [Download](downloads/ch14-example02.zip) |
-| `ch15-example01` | [Download](downloads/ch15-example01.zip) |
-| `ch16-example01` | [Download](downloads/ch16-example01.zip) |
+| Mathematical Explorer | [Download](downloads/capstone-math.zip) |
+| Meta-Analysis Explorer | [Download](downloads/capstone-meta.zip) |
+| Public Health Dashboard | [Download](downloads/capstone-public-health.zip) |
+| Statistical Explorer | [Download](downloads/capstone-statistics.zip) |
+| Survival Analysis Explorer | [Download](downloads/capstone-survival.zip) |
+| Student Wellness Dashboard | [Download](downloads/capstone-wellness.zip) |
+
+## Chapter Applications
+
+Download the source code for the worked examples and reproduce the applications in RStudio.
+
+| Chapter | Application Downloads |
+|---|---|
+| 1. Getting Started with R Shiny | [Example 3](downloads/ch01-example03.zip), [Example 4](downloads/ch01-example04.zip) |
+| 2. Designing the User Interface | [Example 1](downloads/ch02-example01.zip), [Example 2](downloads/ch02-example02.zip), [Example 3](downloads/ch02-example03.zip), [Example 4](downloads/ch02-example04.zip), [Example 5](downloads/ch02-example05.zip) |
+| 3. Understanding Server-Side Programming | [Example 1](downloads/ch03-example01.zip), [Example 2](downloads/ch03-example02.zip), [Example 3](downloads/ch03-example03.zip), [Example 5](downloads/ch03-example05.zip) |
+| 4. Reactive Programming | [Example 1](downloads/ch04-example01.zip), [Example 2](downloads/ch04-example02.zip), [Example 3](downloads/ch04-example03.zip), [Example 4](downloads/ch04-example04.zip), [Example 5](downloads/ch04-example05.zip) |
+| 5. Interactive Data Visualization | [Example 1](downloads/ch05-example01.zip), [Example 2](downloads/ch05-example02.zip), [Example 3](downloads/ch05-example03.zip), [Example 4](downloads/ch05-example04.zip) |
+| 6. Working with Data and Tables | [Example 1](downloads/ch06-example01.zip), [Example 2](downloads/ch06-example02.zip), [Example 3](downloads/ch06-example03.zip), [Example 4](downloads/ch06-example04.zip) |
+| 7. Designing Professional Dashboards | [Example 1](downloads/ch07-example01.zip), [Example 2](downloads/ch07-example02.zip), [Example 3](downloads/ch07-example03.zip), [Example 4](downloads/ch07-example04.zip) |
+| 8. File Management and Dynamic Reporting | [Example 1](downloads/ch08-example01.zip), [Example 2](downloads/ch08-example02.zip), [Example 3](downloads/ch08-example03.zip), [Example 4](downloads/ch08-example04.zip) |
+| 9. Statistical Simulation and Probability | [Example 1](downloads/ch09-example01.zip), [Example 2](downloads/ch09-example02.zip), [Example 3](downloads/ch09-example03.zip), [Example 4](downloads/ch09-example04.zip) |
+| 10. Interactive Statistical Inference | [Example 1](downloads/ch10-example01.zip), [Example 2](downloads/ch10-example02.zip), [Example 3](downloads/ch10-example03.zip), [Example 4](downloads/ch10-example04.zip) |
+| 11. Regression and Predictive Modeling | [Example 1](downloads/ch11-example01.zip), [Example 2](downloads/ch11-example02.zip), [Example 3](downloads/ch11-example03.zip), [Example 4](downloads/ch11-example04.zip) |
+| 12. Healthcare and Biomedical Research | [Example 1](downloads/ch12-example01.zip), [Example 2](downloads/ch12-example02.zip), [Example 3](downloads/ch12-example03.zip), [Example 4](downloads/ch12-example04.zip) |
+| 13. Shiny Modules and Application Architecture | [Example 1](downloads/ch13-example01.zip), [Example 2](downloads/ch13-example02.zip) |
+| 14. Debugging, Testing, and Performance | [Example 1](downloads/ch14-example01.zip), [Example 2](downloads/ch14-example02.zip) |
+| 15. Deploying and Sharing Shiny Applications | [Example 1](downloads/ch15-example01.zip) |
+| 16. Comprehensive Capstone Projects | [Example 1](downloads/ch16-example01.zip) |
+
+## Running Applications Locally
+
+To run a downloaded application:
+
+1. Download and extract the ZIP archive.
+2. Open RStudio.
+3. Install the required R packages.
+4. Open the application's `app.R` file.
+5. Click **Run App**.
+
+Alternatively, from the book project root, use:
+
+```{r}
+#| eval: false
+
+shiny::runApp("apps/capstone-statistics")
+```
+
+## Learning by Experimentation
+
+Modify application inputs, explore different scenarios, examine the underlying R code, and adapt the examples to your own research and teaching projects.
