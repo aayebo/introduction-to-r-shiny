@@ -1,0 +1,19 @@
+---
+title: "Student wellness report"
+format:
+  html:
+    embed-resources: true
+params:
+  data_file: "subset.csv"
+---
+
+Synthetic teaching data only.
+
+```{r}
+d <- read.csv(params$data_file)
+knitr::kable(data.frame(n=nrow(d), mean_GPA=mean(d$GPA), mean_sleep=mean(d$SleepHours)))
+```
+
+```{r}
+hist(d$GPA, main="GPA distribution", xlab="GPA")
+```

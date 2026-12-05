@@ -1,0 +1,171 @@
+# Healthcare and Biomedical Research
+
+## Learning objectives
+
+- Explain and implement risk comparison in a reactive application.
+- Explain and implement kaplan–meier curves in a reactive application.
+- Explain and implement cox proportional hazards in a reactive application.
+- Explain and implement meta-analysis forest plot in a reactive application.
+- Evaluate assumptions and communicate limitations.
+
+## Motivating application
+
+A biomedical research group needs exploratory tools that communicate uncertainty without exposing identifiable records or offering clinical recommendations.
+
+This chapter covers Epidemiological measures, survival analysis, Cox models and meta-analysis. All data are synthetic or simulated; results are instructional, not clinical or individual recommendations.
+
+## Preparation
+
+Install `shiny` and, for Chapter 12, `survival` and `metafor`. Run each example using `shiny::runApp("apps/ch12-example01")` from the project root, replacing the example number as needed.
+
+## Risk comparison
+
+Risk ratios compare probabilities; risk differences quantify absolute change. Neither establishes causation in observational studies. This example restricts event counts to positive values to avoid undefined ratios.
+
+### Worked example 12.1
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Risk comparison"), sidebarLayout(sidebarPanel(numericInput("a","Exposed events",20,min=1), numericInput("b","Exposed total",100,min=1), numericInput("c","Unexposed events",10,min=1), numericInput("d","Unexposed total",100,min=1)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    v <- c(input$a,input$b,input$c,input$d); req(all(is.finite(v)),all(v==floor(v)),all(v>0),input$a<=input$b,input$c<=input$d); r <- c(input$a/input$b,input$c/input$d); barplot(r,names.arg=c("Exposed","Unexposed"),ylim=c(0,1),col="steelblue",ylab="Risk",main=sprintf("Risk ratio %.2f; difference %.2f",r[1]/r[2],r[1]-r[2]))
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for risk comparison. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare 20 versus 10 events with equal and unequal denominators. Record the inputs, observed output and a statistical explanation.
+
+## Kaplan–Meier curves
+
+Right censoring indicates that the event time is only known to exceed observed follow-up. Kaplan–Meier estimates survival under independent censoring; tick marks identify censored observations.
+
+### Worked example 12.2
+
+```r
+library(shiny)
+library(survival)
+patients <- read.csv("patients.csv")
+patients$group <- factor(patients$group)
+ui <- fluidPage(titlePanel("Kaplan–Meier curves"), sidebarLayout(sidebarPanel(checkboxInput("group","Stratify by group",TRUE)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    fit <- if(input$group) survfit(Surv(time,status)~group,data=patients) else survfit(Surv(time,status)~1,data=patients); plot(fit,mark.time=TRUE,col=c("steelblue","darkorange"),xlab="Months",ylab="Estimated survival",conf.int=TRUE); if(input$group) legend("topright",legend=levels(patients$group),col=c("steelblue","darkorange"),lty=1,bty="n")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for kaplan–meier curves. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare pooled and group-specific curves. Record the inputs, observed output and a statistical explanation.
+
+## Cox proportional hazards
+
+A hazard ratio compares instantaneous event rates among individuals still at risk. The proportional hazards assumption should be evaluated, for example with cox.zph; a hazard ratio is not a ratio of survival probabilities.
+
+### Worked example 12.3
+
+```r
+library(shiny)
+library(survival)
+patients <- read.csv("patients.csv")
+patients$group <- factor(patients$group)
+ui <- fluidPage(titlePanel("Cox proportional hazards"), sidebarLayout(sidebarPanel(checkboxInput("age","Adjust for age",TRUE)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    fit <- coxph(if(input$age) Surv(time,status)~group+age else Surv(time,status)~group,data=patients); ci <- exp(confint(fit)); hr <- exp(coef(fit)); y <- seq_along(hr); plot(hr,y,log="x",xlim=range(c(ci,1)),yaxt="n",ylim=c(.5,length(hr)+.5),ylab="",xlab="Hazard ratio",pch=19); axis(2,at=y,labels=names(hr),las=1); segments(ci[,1],y,ci[,2],y); abline(v=1,lty=2)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for cox proportional hazards. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare adjusted and unadjusted group coefficients; inspect cox.zph(fit) in R. Record the inputs, observed output and a statistical explanation.
+
+## Meta-analysis forest plot
+
+Study effects are stored on the log risk ratio scale with sampling variances. REML estimates between-study variance; the fixed-effect model assumes a common underlying effect. Heterogeneity and study quality must be considered before interpreting a pooled estimate.
+
+### Worked example 12.4
+
+```r
+library(shiny)
+library(metafor)
+studies <- read.csv("studies.csv")
+ui <- fluidPage(titlePanel("Meta-analysis forest plot"), sidebarLayout(sidebarPanel(selectInput("method","Model",c("REML","FE"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    fit <- rma(yi=yi,vi=vi,data=studies,method=input$method); forest(fit,slab=studies$study,atransf=exp,xlab="Risk ratio")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for meta-analysis forest plot. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare pooled estimates and interval widths for the two models. Record the inputs, observed output and a statistical explanation.
+
+## Guided laboratory
+
+Run all four applications. For each, record a baseline, change one input, and explain the output using the statistical assumptions discussed above. Reproduce one result independently in an R script. Test an extreme valid input and document any warning.
+
+
+## Extended worked investigation: Censoring and effect scales
+
+Right censoring means the event was not observed before follow-up ended. It does not imply the patient never experiences the event. A log risk ratio must be exponentiated to interpret the ratio scale.
+
+```r
+exp(c(log(0.8), log(1.2)))
+```
+
+**Interpretation.** The ratios are 0.8 and 1.2; the first represents 20% lower relative risk, not 20 percentage points.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Compare 20 versus 10 events with equal and unequal denominators.
+2. Identify an assumption of risk comparison and describe a situation in which it fails.
+3. Compare pooled and group-specific curves.
+4. Identify an assumption of kaplan–meier curves and describe a situation in which it fails.
+5. Compare adjusted and unadjusted group coefficients; inspect cox.zph(fit) in R.
+6. Identify an assumption of cox proportional hazards and describe a situation in which it fails.
+7. Compare pooled estimates and interval widths for the two models.
+8. Identify an assumption of meta-analysis forest plot and describe a situation in which it fails.
+9. Add a text output explaining the numerical result of one application.
+10. Design a validation test for an invalid or extreme input.
+
+## Chapter project
+
+Combine at least three of the worked examples into a tabbed application. Add explanatory text, input validation, and a reproducible example. Submit the app source, a README, and a short interpretation of results.
+
+Assessment: statistical correctness (40%), reactive implementation (30%), usability (20%), documentation (10%).
+
+## Further reading
+
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [R statistical functions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [metafor documentation](https://www.metafor-project.org/)
+- [survival package](https://cran.r-project.org/package=survival)

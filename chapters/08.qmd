@@ -1,0 +1,184 @@
+# File Management and Dynamic Reporting
+
+## Learning objectives
+
+- Implement and explain uploading and validating csv files.
+- Implement and explain downloading filtered results.
+- Implement and explain exporting a reproducible figure.
+- Implement and explain parameterized quarto reporting.
+- Develop a automated statistical report generator with validated outputs.
+
+## Motivating application
+
+A research team wants to explore a synthetic dataset of 300 student records without repeatedly editing R scripts. The data contain study hours, sleep hours, stress scores, GPA and major. These are simulated observations, not actual student records. This chapter develops components of a automated statistical report generator. The applications are intended for learning, not individual assessment or clinical decisions.
+
+## Preparation
+
+Install the packages listed in the project README. Each example is a complete app.R file in its own directory with a copy of the dataset. Open the file in RStudio and choose Run App, or use `shiny::runApp()` with the directory path.
+
+## Uploading and validating CSV files
+
+fileInput() supplies metadata and a temporary server-side path. The filename and MIME type are not reliable proof of content. Read the file defensively, validate required columns and limit the size. Never execute uploaded code. The following app accepts a numeric GPA column and rejects missing, nonfinite or out-of-range values.
+
+### Worked example 8.1
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(fileInput("file","Upload CSV",accept=".csv"),tableOutput("preview"))
+server <- function(input,output,session){
+ d <- reactive({req(input$file); validate(need(input$file$size<=2e6,"File exceeds 2 MB")); x <- tryCatch(read.csv(input$file$datapath),error=function(e) NULL); validate(need(!is.null(x),"Cannot read CSV")); validate(need("GPA" %in% names(x),"GPA column required")); validate(need(is.numeric(x$GPA)&&nrow(x)>0&&all(is.finite(x$GPA)&x$GPA>=0&x$GPA<=4),"GPA must contain numbers from 0 to 4")); x})
+ output$preview <- renderTable(head(d(),10))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is uploading and validating csv files. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Upload the supplied CSV, then try a CSV with a missing GPA column.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Downloading filtered results
+
+downloadHandler() receives a path where the app must write the result. Use a reactive subset to keep the exported data consistent with the interface. Do not assume that a download is authorized merely because data are visible to a user. This example exports only synthetic records.
+
+### Worked example 8.2
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(selectInput("major","Major",c("All",unique(wellness$Major))),tableOutput("preview"),downloadButton("csv","Download CSV"))
+server <- function(input,output,session){
+ d <- reactive(if(input$major=="All") wellness else subset(wellness,Major==input$major))
+ output$preview <- renderTable(head(d()))
+ output$csv <- downloadHandler(filename=function() "wellness-subset.csv",content=function(file) write.csv(d(),file,row.names=FALSE))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is downloading filtered results. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Download a subset and verify its row count and major values.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Exporting a reproducible figure
+
+A downloadable figure should match the selected variable and filtering rules. Explicitly specify the dimensions and resolution rather than relying on the browser screenshot. The graphics device is managed by ggsave(). Include labels and units in the figure itself.
+
+### Worked example 8.3
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(ggplot2)
+ui <- fluidPage(selectInput("v","Variable",c("GPA","SleepHours","StressScore")),plotOutput("p"),downloadButton("png","Download figure"))
+server <- function(input,output,session){
+ p <- reactive(ggplot(wellness,aes(x=.data[[input$v]]))+geom_histogram(bins=15,fill="steelblue",color="white")+theme_minimal())
+ output$p <- renderPlot(p())
+ output$png <- downloadHandler(filename=function() "histogram.png",content=function(file) ggsave(file,plot=p(),device="png",width=7,height=4,dpi=300))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is exporting a reproducible figure. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Download the image and verify that it represents the selected variable.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Parameterized Quarto reporting
+
+A parameterized report separates the report template from the data selected by the user. Rendering requires Quarto and an R execution environment on the host. Use a unique temporary directory per download, copy a trusted template, and pass a path to a CSV containing only the selected records. Clean up temporary files after rendering. Do not allow users to upload executable report templates. This app requires the accompanying report.qmd and the quarto R package.
+
+### Worked example 8.4
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(quarto)
+ui <- fluidPage(selectInput("major","Major",c("All",unique(wellness$Major))),downloadButton("report","Download HTML report"))
+server <- function(input,output,session){
+ output$report <- downloadHandler(filename=function() "wellness-report.html",contentType="text/html",content=function(file){
+  d <- if(input$major=="All") wellness else subset(wellness,Major==input$major)
+  folder <- tempfile("report-"); dir.create(folder); on.exit(unlink(folder,recursive=TRUE),add=TRUE)
+  stopifnot(file.copy("report.qmd",folder)); csv <- file.path(folder,"subset.csv"); write.csv(d,csv,row.names=FALSE)
+  quarto_render(file.path(folder,"report.qmd"),output_file="report.html",execute_params=list(data_file=csv),quiet=TRUE)
+  stopifnot(file.copy(file.path(folder,"report.html"),file,overwrite=TRUE))
+ })
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is parameterized quarto reporting. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Render two reports for different majors and compare their sample sizes.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Guided laboratory
+
+Run the four examples in order. For each, draw a dependency diagram from controls to outputs. Modify the final application to include a clear title, an explanation of the data source and a second output that answers a distinct research question. Test the initial state, a changed selection and a boundary condition. Record expected and observed results.
+
+
+## Extended worked investigation: File validation
+
+An uploaded filename is not proof of file type or schema. Parse cautiously, limit size, validate column names and numeric types, and never execute uploaded content.
+
+```r
+check_data <- function(d) {
+  stopifnot("score" %in% names(d), is.numeric(d$score))
+  d
+}
+check_data(data.frame(score = c(1, 2)))
+```
+
+**Interpretation.** The valid data frame passes; a character score column fails.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the purpose of uploading and validating csv files and identify the relevant functions in Example 8.1.
+2. Upload the supplied CSV, then try a CSV with a missing GPA column. Document the result and explain it in your own words.
+3. Explain the purpose of downloading filtered results and identify the relevant functions in Example 8.2.
+4. Download a subset and verify its row count and major values. Document the result and explain it in your own words.
+5. Explain the purpose of exporting a reproducible figure and identify the relevant functions in Example 8.3.
+6. Download the image and verify that it represents the selected variable. Document the result and explain it in your own words.
+7. Explain the purpose of parameterized quarto reporting and identify the relevant functions in Example 8.4.
+8. Render two reports for different majors and compare their sample sizes. Document the result and explain it in your own words.
+9. Identify a misleading interpretation that a user might make in the automated statistical report generator and revise the interface to discourage it.
+10. Design a test for a boundary condition and describe the expected result.
+
+## Independent project: Automated statistical report generator
+
+Combine at least three techniques from this chapter into a standalone application. Include a README with setup instructions, a description of the data and a test table. Submit the complete source directory and a short interpretation of the results. Assess correctness (40%), usability (25%), reproducibility (20%) and interpretation (15%).
+
+## Troubleshooting
+
+If an output is blank, check that the UI identifier matches the server output name and that the rendering function matches the output container. Check the R console for errors. If a package is missing, install it before starting the app. If a data file is missing, run the app from its own directory.
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [ggplot2 documentation](https://ggplot2.tidyverse.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)
+- [Quarto documentation](https://quarto.org/)

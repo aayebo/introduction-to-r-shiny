@@ -1,0 +1,137 @@
+# Debugging, Testing, and Performance
+
+## Learning objectives
+
+By the end of this chapter, readers should be able to explain the design choices in each example, implement the application, test its behavior, and document its limitations.
+
+## Preparation
+
+Install R and the `shiny` package. Run examples from the project root using `shiny::runApp("apps/ch14-example01")`.
+
+## Validation and failure modes
+
+A blank output can arise from a missing input, an invalid calculation, or a programming error. Distinguish these cases before changing the code. `req()` silently suspends execution when prerequisites are absent; `validate(need())` communicates an actionable message to the reader. Neither substitutes for checking the statistical assumptions of a model. In this example the standard error is defined only for a positive standard deviation and a positive sample size; the interface requires an integer of at least two.
+
+Test boundaries deliberately: zero, negative values, missing values and fractional sample sizes. A valid input of n = 25 and standard deviation 10 must produce 2.000. A useful test specifies both the input and the expected result before running the application.
+
+### Worked example 14.1
+
+```r
+library(shiny)
+ui <- fluidPage(numericInput("n", "Sample size", 20),
+                numericInput("sd", "Standard deviation", 5),
+                textOutput("se"))
+server <- function(input, output, session) {
+  output$se <- renderText({
+    validate(need(isTRUE(is.finite(input$n) && input$n >= 2 &&
+      input$n == floor(input$n)), "Enter an integer of at least 2."),
+      need(isTRUE(is.finite(input$sd) && input$sd > 0),
+      "Enter a positive standard deviation."))
+    sprintf("Standard error: %.3f", input$sd / sqrt(input$n))
+  })
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Caching and event-driven computation
+
+Reactive expressions already cache their most recent value until invalidated. `bindCache()` can reuse results for previously encountered keys. The key must include every input that affects the calculation. Here the simulation uses a fixed seed and sample size, making repeated requests deterministic. The session cache avoids sharing cached values across users. `bindEvent()` restricts recalculation to the action button; it follows `bindCache()` in the pipeline.
+
+Measure performance before optimizing. Use `system.time()` for isolated computations and profiling tools for application bottlenecks. A fast application with incorrect cached results is worse than a slow correct one. Never cache sensitive results across users unless the access model explicitly permits it.
+
+### Worked example 14.2
+
+```r
+library(shiny)
+ui <- fluidPage(sliderInput("n", "Sample size", 5, 100, 30),
+                actionButton("go", "Simulate"), plotOutput("p"))
+server <- function(input, output, session) {
+  means <- reactive({
+    set.seed(42)
+    replicate(2000, mean(rexp(input$n)))
+  }) |> bindCache(input$n, cache = "session") |>
+    bindEvent(input$go, ignoreNULL = FALSE)
+  output$p <- renderPlot(hist(means(), col="steelblue",
+                             main="Sampling means", xlab="Mean"))
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Automated server testing
+
+Extract the calculation into a pure function so that it can be tested independently of the interface. `testServer()` then checks reactive behavior without a browser; `shinytest2` can test browser interactions. A passing server test does not prove that the layout is accessible.
+
+```r
+library(shiny)
+library(testthat)
+server <- function(input, output, session) {
+  se <- reactive(input$sd / sqrt(input$n))
+}
+testServer(server, {
+  session$setInputs(n = 25, sd = 10)
+  expect_equal(se(), 2)
+  session$setInputs(n = 100)
+  expect_equal(se(), 1)
+})
+```
+
+## Guided laboratory
+
+1. Run the first example in a fresh R session.
+2. Complete the first three exercises and record expected versus observed behavior.
+3. Implement one extension and demonstrate that existing behavior is preserved.
+4. Submit the source, test evidence and a short explanation of limitations.
+
+
+## Extended worked investigation: Testing boundaries
+
+A test suite should include normal, boundary and invalid inputs. Caching must include every dependency that changes the result, including user-specific data when relevant.
+
+```r
+se <- function(s, n) { stopifnot(s >= 0, n > 0); s/sqrt(n) }
+stopifnot(se(12, 36) == 2, se(0, 1) == 0)
+stopifnot(inherits(try(se(12, 0), silent = TRUE), "try-error"))
+```
+
+**Interpretation.** All three assertions should pass.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Test n=25 and sd=10.
+2. Test a fractional sample size.
+3. Compare req() with validate().
+4. Extract the standard error into a pure function.
+5. Write three unit tests for that function.
+6. Add a missing-input test.
+7. Explain why a fixed seed matters for caching.
+8. Add a distribution choice and update the cache key.
+9. Measure simulation time for two sample sizes.
+10. Write an accessibility test checklist.
+
+## Chapter project
+
+Complete the chapter laboratory as a standalone application with a README, explicit dependencies, input validation, and a documented test plan. For Chapter 16, select one capstone pathway and implement its minimum viable product.
+
+| Assessment criterion | Points |
+|---|---:|
+| Correct implementation | 35 |
+| Testing and validation | 25 |
+| Usability and accessibility | 20 |
+| Documentation and interpretation | 20 |
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [Shinylive](https://github.com/posit-dev/r-shinylive)
+- [renv documentation](https://rstudio.github.io/renv/)

@@ -1,0 +1,26 @@
+# Essential R Programming for Shiny
+
+R vectors contain values of a common type. A data frame stores columns of equal length, potentially of different types. Shiny inputs often arrive as character strings even when they represent a column name. Use `d[[input$variable]]` to retrieve that column rather than `d$input$variable`.
+
+```r
+x <- c(4, 6, NA, 8)
+mean(x, na.rm = TRUE)
+d <- data.frame(group = c("A", "B", "A"), score = c(4, 6, 8))
+d[d$group == "A", , drop = FALSE]
+```
+
+The mean is 6. Removing missing values changes the denominator; report the number of observed values alongside the mean. Logical indexing selects rows, while double brackets extract a single column. Preserve the data frame structure with `drop = FALSE`.
+
+## Functions and scope
+
+```r
+summarize_numeric <- function(x) {
+  stopifnot(is.numeric(x))
+  x <- x[is.finite(x)]
+  c(n = length(x), mean = if (length(x)) mean(x) else NA_real_,
+    sd = if (length(x) > 1) sd(x) else NA_real_)
+}
+summarize_numeric(c(4, 6, NA, 8))
+```
+
+A function should return a predictable type even for empty input. Here the standard deviation is 2. Test empty, singleton and ordinary vectors before connecting the function to Shiny. Use `set.seed()` for reproducible simulations, and keep random generation separate from display code.

@@ -1,0 +1,27 @@
+# Shiny Functions Reference
+
+| Function | Role | Important detail |
+|---|---|---|
+| `fluidPage()` | Page layout | Wrap UI elements |
+| `sliderInput()` | Numeric input | Specify bounds and initial value |
+| `selectInput()` | Choice input | Values may be strings |
+| `numericInput()` | Numeric entry | Validate server-side |
+| `actionButton()` | Event counter | Initial value is zero |
+| `plotOutput()` | Plot placeholder | Match output ID |
+| `renderPlot()` | Plot renderer | Runs in reactive context |
+| `renderText()` | Text renderer | Return displayable text |
+| `reactive()` | Cached computation | Call with parentheses |
+| `reactiveVal()` | Mutable reactive value | Read with no argument, write with one |
+| `observeEvent()` | Event-driven side effect | Avoid using for pure calculations |
+| `bindEvent()` | Event binding | Controls invalidation |
+| `req()` | Silent prerequisite | Stops current calculation |
+| `validate()` / `need()` | User-facing validation | Explain corrective action |
+| `moduleServer()` | Module server | Use a unique instance ID |
+| `NS()` | Namespace | Prefix module UI IDs |
+| `downloadHandler()` | File export | Write to supplied path |
+| `testServer()` | Server testing | Set inputs and assert results |
+| `bindCache()` | Computation caching | Include all result dependencies |
+
+## Choosing a reactive primitive
+
+Use `reactive()` for a reusable computed value, a renderer for presentation, and an observer for a side effect. For an expensive calculation triggered by a button, use `reactive({...}) |> bindEvent(input$run)`. A renderer consuming that result should not independently repeat the expensive calculation.

@@ -1,0 +1,15 @@
+# Git and GitHub for Shiny Developers
+
+A repository records changes to source files. A commit is a snapshot; a push transfers commits to a remote. A deployment is separate from a push unless a build pipeline is configured.
+
+```bash
+git init
+git add .
+git commit -m "Initial Shiny application"
+```
+
+Create an empty GitHub repository, then follow its remote setup instructions. Alternatively use GitHub Desktop to create or clone the repository, review changed files, commit and push. Keep credentials, private data, `.Renviron`, and local caches out of version control. Use `.gitignore` before staging files. If a credential was committed, revoke it; deleting the latest file does not remove historical copies.
+
+## Reproducibility
+
+Run `renv::init()` in the project, install dependencies, then `renv::snapshot()`. A collaborator can use `renv::restore()`. Record the R version and system requirements. A lockfile does not guarantee that browser-based WebAssembly builds support every package. Static hosting can serve exported Shinylive applications but cannot run an ordinary R server.

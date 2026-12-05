@@ -1,0 +1,66 @@
+# Application gallery {.unnumbered}
+
+Run each application from the project root using `shiny::runApp("apps/NAME")`. Source archives are available below. Browser builds are optional and must be exported and tested before publishing.
+
+| Application | Source |
+|---|---|
+| `capstone-math` | [Download](downloads/capstone-math.zip) |
+| `capstone-meta` | [Download](downloads/capstone-meta.zip) |
+| `capstone-public-health` | [Download](downloads/capstone-public-health.zip) |
+| `capstone-statistics` | [Download](downloads/capstone-statistics.zip) |
+| `capstone-survival` | [Download](downloads/capstone-survival.zip) |
+| `capstone-wellness` | [Download](downloads/capstone-wellness.zip) |
+| `ch01-example03` | [Download](downloads/ch01-example03.zip) |
+| `ch01-example04` | [Download](downloads/ch01-example04.zip) |
+| `ch02-example01` | [Download](downloads/ch02-example01.zip) |
+| `ch02-example02` | [Download](downloads/ch02-example02.zip) |
+| `ch02-example03` | [Download](downloads/ch02-example03.zip) |
+| `ch02-example04` | [Download](downloads/ch02-example04.zip) |
+| `ch02-example05` | [Download](downloads/ch02-example05.zip) |
+| `ch03-example01` | [Download](downloads/ch03-example01.zip) |
+| `ch03-example02` | [Download](downloads/ch03-example02.zip) |
+| `ch03-example03` | [Download](downloads/ch03-example03.zip) |
+| `ch03-example05` | [Download](downloads/ch03-example05.zip) |
+| `ch04-example01` | [Download](downloads/ch04-example01.zip) |
+| `ch04-example02` | [Download](downloads/ch04-example02.zip) |
+| `ch04-example03` | [Download](downloads/ch04-example03.zip) |
+| `ch04-example04` | [Download](downloads/ch04-example04.zip) |
+| `ch04-example05` | [Download](downloads/ch04-example05.zip) |
+| `ch05-example01` | [Download](downloads/ch05-example01.zip) |
+| `ch05-example02` | [Download](downloads/ch05-example02.zip) |
+| `ch05-example03` | [Download](downloads/ch05-example03.zip) |
+| `ch05-example04` | [Download](downloads/ch05-example04.zip) |
+| `ch06-example01` | [Download](downloads/ch06-example01.zip) |
+| `ch06-example02` | [Download](downloads/ch06-example02.zip) |
+| `ch06-example03` | [Download](downloads/ch06-example03.zip) |
+| `ch06-example04` | [Download](downloads/ch06-example04.zip) |
+| `ch07-example01` | [Download](downloads/ch07-example01.zip) |
+| `ch07-example02` | [Download](downloads/ch07-example02.zip) |
+| `ch07-example03` | [Download](downloads/ch07-example03.zip) |
+| `ch07-example04` | [Download](downloads/ch07-example04.zip) |
+| `ch08-example01` | [Download](downloads/ch08-example01.zip) |
+| `ch08-example02` | [Download](downloads/ch08-example02.zip) |
+| `ch08-example03` | [Download](downloads/ch08-example03.zip) |
+| `ch08-example04` | [Download](downloads/ch08-example04.zip) |
+| `ch09-example01` | [Download](downloads/ch09-example01.zip) |
+| `ch09-example02` | [Download](downloads/ch09-example02.zip) |
+| `ch09-example03` | [Download](downloads/ch09-example03.zip) |
+| `ch09-example04` | [Download](downloads/ch09-example04.zip) |
+| `ch10-example01` | [Download](downloads/ch10-example01.zip) |
+| `ch10-example02` | [Download](downloads/ch10-example02.zip) |
+| `ch10-example03` | [Download](downloads/ch10-example03.zip) |
+| `ch10-example04` | [Download](downloads/ch10-example04.zip) |
+| `ch11-example01` | [Download](downloads/ch11-example01.zip) |
+| `ch11-example02` | [Download](downloads/ch11-example02.zip) |
+| `ch11-example03` | [Download](downloads/ch11-example03.zip) |
+| `ch11-example04` | [Download](downloads/ch11-example04.zip) |
+| `ch12-example01` | [Download](downloads/ch12-example01.zip) |
+| `ch12-example02` | [Download](downloads/ch12-example02.zip) |
+| `ch12-example03` | [Download](downloads/ch12-example03.zip) |
+| `ch12-example04` | [Download](downloads/ch12-example04.zip) |
+| `ch13-example01` | [Download](downloads/ch13-example01.zip) |
+| `ch13-example02` | [Download](downloads/ch13-example02.zip) |
+| `ch14-example01` | [Download](downloads/ch14-example01.zip) |
+| `ch14-example02` | [Download](downloads/ch14-example02.zip) |
+| `ch15-example01` | [Download](downloads/ch15-example01.zip) |
+| `ch16-example01` | [Download](downloads/ch16-example01.zip) |

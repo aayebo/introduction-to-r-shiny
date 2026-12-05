@@ -1,0 +1,191 @@
+# Reactive Programming
+
+## Learning objectives
+
+- Explain and apply dependencies and invalidation.
+- Explain and apply reactive values and state.
+- Explain and apply event-driven computation.
+- Explain and apply observers and side effects.
+- Explain and apply probability calculator.
+
+## Motivating question
+
+How can we develop a reliable interactive probability calculator that another person can use without editing R code?
+
+## Dependencies and invalidation
+
+Shiny tracks reactive reads while a reactive consumer executes. When an input changes, dependent computations become invalidated. Reactive expressions are lazy and cache their result until invalidated. Outputs and observers act as consumers. This is not the same as repeatedly executing the entire script.
+
+```r
+library(shiny)
+ui <- fluidPage(sliderInput("x", "Value", 0, 10, 3), textOutput("square"), textOutput("double"))
+server <- function(input, output, session) {
+ squared <- reactive(input$x^2)
+ output$square <- renderText(squared())
+ output$double <- renderText(2 * squared())
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Reactive values and state
+
+reactiveVal stores one mutable value; reactiveValues stores named values. Reading creates a dependency in a reactive context. Writing invalidates consumers. Use state only when necessary, rather than duplicating values that can be derived directly from inputs.
+
+```r
+library(shiny)
+ui <- fluidPage(actionButton("add", "Add one"), actionButton("reset", "Reset"), textOutput("count"))
+server <- function(input, output, session) {
+ count <- reactiveVal(0L)
+ observeEvent(input$add, count(count() + 1L))
+ observeEvent(input$reset, count(0L))
+ output$count <- renderText(count())
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Event-driven computation
+
+Some calculations should run only when requested. bindEvent restricts invalidation to a specified event. The resulting values represent the inputs at the time the event was processed, not necessarily the currently displayed controls. Label results accordingly.
+
+```r
+library(shiny)
+ui <- fluidPage(numericInput("n", "Sample size", 30, min=1, max=10000), actionButton("run", "Simulate"), textOutput("result"))
+server <- function(input, output, session) {
+ result <- reactive({
+  n <- input$n
+  validate(need(is.finite(n) && n >= 1 && n <= 10000 && n == floor(n), "Enter an integer from 1 to 10000."))
+  paste("Simulated mean for n =", n, ":", round(mean(rnorm(n)), 3))
+ }) |> bindEvent(input$run, ignoreInit=TRUE)
+ output$result <- renderText(result())
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Observers and side effects
+
+Observers are appropriate for side effects such as updating an input or showing a notification. Use reactive expressions for values needed by multiple outputs. isolate permits reading a reactive value without establishing a dependency; overuse can produce stale results.
+
+```r
+library(shiny)
+ui <- fluidPage(sliderInput("x", "Value", 0, 10, 5), actionButton("reset", "Reset"), textOutput("result"))
+server <- function(input, output, session) {
+ observeEvent(input$reset, updateSliderInput(session, "x", value=5))
+ output$result <- renderText(input$x)
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Probability calculator
+
+For a normal random variable, pnorm computes the cumulative probability. The standardized cutoff is (x minus mean) divided by standard deviation. The graph and numerical output share a reactive expression so that both use the same parameters.
+
+```r
+library(shiny)
+ui <- fluidPage(sliderInput("mu", "Mean", -3, 3, 0), sliderInput("sigma", "SD", .5, 3, 1), sliderInput("cut", "Cutoff", -6, 6, 1.96, step=.01), textOutput("prob"), plotOutput("curve"))
+server <- function(input, output, session) {
+ pars <- reactive({
+  validate(need(is.finite(input$sigma) && input$sigma > 0, "SD must be positive."))
+  list(mu=input$mu, sigma=input$sigma, cut=input$cut)
+ })
+ output$prob <- renderText({p <- pars(); sprintf("P(X <= %.2f) = %.4f", p$cut, pnorm(p$cut,p$mu,p$sigma))})
+ output$curve <- renderPlot({
+  p <- pars(); lo <- min(p$mu-4*p$sigma,p$cut); hi <- max(p$mu+4*p$sigma,p$cut)
+  x <- seq(lo,hi,length.out=600); z <- seq(lo,p$cut,length.out=300)
+  plot(x,dnorm(x,p$mu,p$sigma),type="n",xlab="x",ylab="Density",main="Normal distribution")
+  polygon(c(lo,z,p$cut),c(0,dnorm(z,p$mu,p$sigma),0),col="lightblue",border=NA)
+  lines(x,dnorm(x,p$mu,p$sigma),lwd=2); abline(v=p$cut,lty=2)
+ })
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Guided laboratory
+
+Use the final application in this chapter as your starting point. Save a separate copy as app.R. Add left-tail, right-tail and between-cutoff probabilities. Validate the ordering of cutoffs. Check the standard normal results at 0 and 1.96 against pnorm. Explain why the displayed finite graph cannot show the entire infinite tail. Record expected and observed behavior for each test.
+
+
+## Extended worked investigation: Reactive invalidation
+
+A reactive expression is lazy and cached until a dependency changes. An observer is appropriate for side effects. Changing an unrelated input should not invalidate a computation that does not read it.
+
+```r
+library(shiny)
+server <- function(input, output, session) {
+  doubled <- reactive(input$x * 2)
+  output$value <- renderText(doubled())
+}
+testServer(server, { session$setInputs(x = 3); stopifnot(doubled() == 6) })
+```
+
+**Interpretation.** The test sets x to 3 and checks the computation independently of the browser.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the central idea of dependencies and invalidation in your own words. Identify a situation in which it is useful.
+
+2. Modify Example 1 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+3. Explain the central idea of reactive values and state in your own words. Identify a situation in which it is useful.
+
+4. Modify Example 2 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+5. Explain the central idea of event-driven computation in your own words. Identify a situation in which it is useful.
+
+6. Modify Example 3 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+7. Explain the central idea of observers and side effects in your own words. Identify a situation in which it is useful.
+
+8. Modify Example 4 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+9. Explain the central idea of probability calculator in your own words. Identify a situation in which it is useful.
+
+10. Modify Example 5 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+## Independent project
+
+**Interactive probability calculator.** Add left-tail, right-tail and between-cutoff probabilities. Validate the ordering of cutoffs. Check the standard normal results at 0 and 1.96 against pnorm. Explain why the displayed finite graph cannot show the entire infinite tail. Submit the application source, a README explaining how to run it, and a short test report.
+
+## Assessment rubric
+
+| Criterion | Points |
+|---|---:|
+| Correct functionality | 40 |
+| Explanation and interpretation | 25 |
+| Interface clarity | 20 |
+| Testing and reproducibility | 15 |
+
+## Troubleshooting
+
+If an application fails to start, check package installation and syntax. If an output is blank, check matching identifiers and renderer types. Read the R console for errors; do not expose internal error details in a public application. Test valid, boundary and invalid inputs.
+
+## Summary
+
+This chapter developed the following skills: dependencies and invalidation; reactive values and state; event-driven computation; observers and side effects; probability calculator. The independent project integrates these skills into a complete application.
+
+## Further reading
+
+- [Shiny for R](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)

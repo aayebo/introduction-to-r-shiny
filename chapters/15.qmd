@@ -1,0 +1,109 @@
+# Deploying and Sharing Shiny Applications
+
+## Learning objectives
+
+By the end of this chapter, readers should be able to explain the design choices in each example, implement the application, test its behavior, and document its limitations.
+
+## Preparation
+
+Install R and the `shiny` package. Run examples from the project root using `shiny::runApp("apps/ch15-example01")`.
+
+## A portable application
+
+Deployment begins with a self-contained directory. Include the app source, necessary data, and dependency documentation. Avoid absolute file paths, credentials, and references to objects in the developer’s interactive R session. Test the app in a fresh R session before publishing. The example uses only base R and Shiny and is a candidate for browser-based deployment.
+
+A static site serves files; it does not run an ordinary R server. Shinylive uses WebAssembly to execute compatible R code in the browser. Package availability, browser memory and startup time can constrain this approach. Server-hosted Shiny instead executes R on a remote machine, which can support a broader range of packages and controlled data access.
+
+### Worked example 15.1
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Normal probability"),
+                sliderInput("z", "Standardized cutoff", -4, 4, 1.96, .01),
+                textOutput("prob"), plotOutput("curve"))
+server <- function(input, output, session) {
+  output$prob <- renderText(sprintf("P(Z <= z) = %.4f", pnorm(input$z)))
+  output$curve <- renderPlot({
+    curve(dnorm(x), -4, 4, xlab="z", ylab="Density")
+    x <- seq(-4, input$z, length.out=200)
+    polygon(c(-4,x,input$z), c(0,dnorm(x),0), col="skyblue", border=NA)
+    curve(dnorm(x), add=TRUE)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Deployment workflows
+
+For a public server-hosted app, install `rsconnect`, configure your account through the hosting service instructions, and deploy from the project root:
+
+```r
+rsconnect::deployApp("apps/ch15-example01")
+```
+
+For a static browser-hosted version, install `shinylive` and export the application:
+
+```r
+shinylive::export("apps/ch15-example01", "site/normal-probability")
+```
+
+Serve the exported directory over HTTP and test in a fresh browser. Upload the generated files to a GitHub repository and configure Cloudflare Pages to publish the appropriate output directory. Do not commit account tokens. A Quarto book can link to the exported app or embed it after testing its URL and layout. For institutional or sensitive data, consult the institution’s approved hosting and authentication policies; browser-side apps expose their bundled data to readers.
+
+Use `renv::init()` and `renv::snapshot()` to record dependencies after testing, and `renv::restore()` on a fresh machine. A lockfile records R packages but does not install system libraries or Quarto itself.
+
+## Guided laboratory
+
+1. Run the first example in a fresh R session.
+2. Complete the first three exercises and record expected versus observed behavior.
+3. Implement one extension and demonstrate that existing behavior is preserved.
+4. Submit the source, test evidence and a short explanation of limitations.
+
+
+## Extended worked investigation: Deployment decisions
+
+Static hosting serves files rather than executing R processes. Shinylive runs compatible R code in the browser; server hosting is required for incompatible packages or protected server-side resources. Never bundle secrets into a browser app.
+
+```r
+install.packages("shinylive")
+# Run from a directory containing app.R:
+# shinylive::export(".", "site")
+```
+
+**Interpretation.** Export is only a first step; test the exported app over HTTP and verify package support.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. List all dependencies of the example.
+2. Run the app in a clean R session.
+3. Explain static versus server hosting.
+4. Export the app with Shinylive.
+5. Test the exported app on a second browser.
+6. Explain why credentials must not be committed.
+7. Create a dependency lockfile.
+8. Write a deployment README.
+9. Describe a rollback plan.
+10. Compare hosting choices for confidential data.
+
+## Chapter project
+
+Complete the chapter laboratory as a standalone application with a README, explicit dependencies, input validation, and a documented test plan. For Chapter 16, select one capstone pathway and implement its minimum viable product.
+
+| Assessment criterion | Points |
+|---|---:|
+| Correct implementation | 35 |
+| Testing and validation | 25 |
+| Usability and accessibility | 20 |
+| Documentation and interpretation | 20 |
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [Shinylive](https://github.com/posit-dev/r-shinylive)
+- [renv documentation](https://rstudio.github.io/renv/)

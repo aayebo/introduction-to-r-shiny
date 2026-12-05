@@ -1,0 +1,19 @@
+# HTML, CSS, and JavaScript Fundamentals
+
+Shiny generates HTML from R functions. HTML describes structure, CSS controls presentation, and JavaScript handles browser-side behavior. Start with semantic headings and labels before introducing custom styling.
+
+```r
+library(shiny)
+ui <- fluidPage(
+  tags$head(tags$style(HTML(".note { padding: 1rem; border: 1px solid #64748b; }"))),
+  tags$h2("Research summary"),
+  tags$p(class = "note", "Synthetic data only."),
+  textInput("query", "Search term"), textOutput("result")
+)
+server <- function(input, output, session) {
+  output$result <- renderText(input$query)
+}
+shinyApp(ui, server)
+```
+
+The CSS selector `.note` targets elements with that class. The input has a visible label. Do not pass untrusted input into `HTML()`; normal text rendering escapes markup. Prefer standard Shiny controls to custom JavaScript where possible. For browser integration, `Shiny.setInputValue("event", value, {priority: "event"})` can send an event to the server after Shiny initializes. Test keyboard navigation, zoom and contrast.

@@ -1,0 +1,175 @@
+# Understanding Server-Side Programming
+
+## Learning objectives
+
+- Explain and apply the server function and sessions.
+- Explain and apply matching outputs and renderers.
+- Explain and apply validating user inputs.
+- Explain and apply separating calculation from presentation.
+- Explain and apply a descriptive statistics calculator.
+
+## Motivating question
+
+How can we develop a reliable descriptive statistics calculator that another person can use without editing R code?
+
+## The server function and sessions
+
+The server function is called for each user session. Objects created inside it belong to that session. Objects outside may be shared across sessions in the same R process. Avoid placing mutable user-specific data in global variables.
+
+```r
+library(shiny)
+ui <- fluidPage(textInput("label", "Label"), textOutput("result"))
+server <- function(input, output, session) { output$result <- renderText(input$label) }
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Matching outputs and renderers
+
+A text output displays character results, a plot output displays graphics, and a table output displays tabular data. renderPrint captures printed R output. Match each renderer to its UI container.
+
+```r
+library(shiny)
+ui <- fluidPage(verbatimTextOutput("stats"), tableOutput("rows"), plotOutput("plot"))
+server <- function(input, output, session) {
+ output$stats <- renderPrint(summary(mtcars$mpg))
+ output$rows <- renderTable(head(mtcars[, c("mpg", "wt")]))
+ output$plot <- renderPlot(plot(mtcars$wt, mtcars$mpg, xlab = "Weight (1000 lb)", ylab = "Miles per gallon"))
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Validating user inputs
+
+Browser constraints are not a substitute for server validation. req stops computation silently when required values are unavailable. validate and need provide informative messages. Check that data are finite and that sample sizes meet the requirements of the statistic.
+
+```r
+library(shiny)
+ui <- fluidPage(textInput("numbers", "Comma-separated numbers", "2,4,6"), textOutput("mean"))
+server <- function(input, output, session) {
+ output$mean <- renderText({
+  x <- suppressWarnings(as.numeric(trimws(strsplit(input$numbers, ",", fixed = TRUE)[[1]])))
+  validate(need(length(x) > 0 && all(is.finite(x)), "Enter valid finite numbers."))
+  paste("Mean:", mean(x))
+ })
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Separating calculation from presentation
+
+Pure helper functions are easier to test than calculations embedded inside render functions. A pure function receives explicit arguments and returns a result without changing external state. For sample standard deviation, at least two observations are needed.
+
+```r
+describe <- function(x) {
+ stopifnot(length(x) >= 2, all(is.finite(x)))
+ data.frame(n = length(x), mean = mean(x), median = median(x), sd = sd(x))
+}
+describe(c(2, 4, 6))
+stopifnot(describe(c(2, 4, 6))$sd == 2)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## A descriptive statistics calculator
+
+Combine validation and a helper function. The table and histogram summarize the same observations. The histogram is exploratory; for small samples a dot plot may be more informative.
+
+```r
+library(shiny)
+ui <- fluidPage(textInput("numbers", "Comma-separated observations", "2,4,6,8"), tableOutput("stats"), plotOutput("hist"))
+server <- function(input, output, session) {
+ parse <- function() {
+  x <- suppressWarnings(as.numeric(trimws(strsplit(input$numbers, ",", fixed = TRUE)[[1]])))
+  validate(need(length(x) >= 2 && all(is.finite(x)), "Enter at least two finite numbers."))
+  x
+ }
+ output$stats <- renderTable({x <- parse(); data.frame(n=length(x), mean=mean(x), median=median(x), sd=sd(x))})
+ output$hist <- renderPlot(hist(parse(), main="Observations", xlab="Value"))
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Guided laboratory
+
+Use the final application in this chapter as your starting point. Save a separate copy as app.R. Extend the calculator with quartiles and IQR. Test constant data, invalid text, negative numbers and a single observation. Explain the distinction between sample standard deviation and population standard deviation. Record expected and observed behavior for each test.
+
+
+## Extended worked investigation: Server computation
+
+Separate numerical computation from presentation. An output should not be the source of another output; both should consume the same reactive calculation. This makes testing easier.
+
+```r
+summary_stats <- function(x) c(mean = mean(x), sd = sd(x))
+summary_stats(c(2, 4, 6))
+```
+
+**Interpretation.** The mean is 4 and the sample standard deviation is 2.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the central idea of the server function and sessions in your own words. Identify a situation in which it is useful.
+
+2. Modify Example 1 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+3. Explain the central idea of matching outputs and renderers in your own words. Identify a situation in which it is useful.
+
+4. Modify Example 2 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+5. Explain the central idea of validating user inputs in your own words. Identify a situation in which it is useful.
+
+6. Modify Example 3 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+7. Explain the central idea of separating calculation from presentation in your own words. Identify a situation in which it is useful.
+
+8. Modify Example 4 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+9. Explain the central idea of a descriptive statistics calculator in your own words. Identify a situation in which it is useful.
+
+10. Modify Example 5 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+## Independent project
+
+**Descriptive statistics calculator.** Extend the calculator with quartiles and IQR. Test constant data, invalid text, negative numbers and a single observation. Explain the distinction between sample standard deviation and population standard deviation. Submit the application source, a README explaining how to run it, and a short test report.
+
+## Assessment rubric
+
+| Criterion | Points |
+|---|---:|
+| Correct functionality | 40 |
+| Explanation and interpretation | 25 |
+| Interface clarity | 20 |
+| Testing and reproducibility | 15 |
+
+## Troubleshooting
+
+If an application fails to start, check package installation and syntax. If an output is blank, check matching identifiers and renderer types. Read the R console for errors; do not expose internal error details in a public application. Test valid, boundary and invalid inputs.
+
+## Summary
+
+This chapter developed the following skills: the server function and sessions; matching outputs and renderers; validating user inputs; separating calculation from presentation; a descriptive statistics calculator. The independent project integrates these skills into a complete application.
+
+## Further reading
+
+- [Shiny for R](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)

@@ -1,0 +1,12 @@
+/_book/
+/.quarto/
+/browser-apps/
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+.Renviron
+.env
+rsconnect/
+__pycache__/
+.DS_Store

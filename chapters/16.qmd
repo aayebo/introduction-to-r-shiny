@@ -1,0 +1,115 @@
+# Comprehensive Capstone Projects
+
+## Learning objectives
+
+By the end of this chapter, readers should be able to explain the design choices in each example, implement the application, test its behavior, and document its limitations.
+
+## Preparation
+
+Install R and the `shiny` package. Run examples from the project root using `shiny::runApp("apps/ch16-example01")`.
+
+## A complete research prototype
+
+A capstone begins with a question, not a dashboard. The wellness prototype asks whether sleep duration is associated with stress in a synthetic dataset. The interface filters by major, while the server computes a regression and displays a plot. The model is reactive so both outputs use the same fitted object. The analysis is descriptive: neither a slope nor a small p-value establishes causality.
+
+Before expanding the prototype, write acceptance criteria. A user must be able to select a major, see matching observations, obtain a model summary and receive a clear message when the data cannot support fitting. Document the units of each variable, the synthetic nature of the data, and the limitations of subgroup comparisons. Add residual diagnostics and uncertainty intervals before presenting the model as a research tool.
+
+### Worked example 16.1
+
+```r
+library(shiny)
+d <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("Student wellness — synthetic data"),
+  selectInput("major", "Major", c("All", sort(unique(d$Major)))),
+  plotOutput("p"), verbatimTextOutput("fit"))
+server <- function(input, output, session) {
+  selected <- reactive(if(input$major == "All") d else d[d$Major == input$major,])
+  model <- reactive({
+    x <- selected(); validate(need(nrow(x)>3 && length(unique(x$SleepHours))>1,
+                                  "Insufficient variation"))
+    lm(StressScore ~ SleepHours, data=x)
+  })
+  output$p <- renderPlot({
+    plot(StressScore ~ SleepHours, selected(), pch=19, col="steelblue")
+    abline(model(), col="darkorange", lwd=2)
+  })
+  output$fit <- renderPrint(summary(model()))
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Six capstone pathways
+
+| Project | Minimum viable product | Validation and extension |
+|---|---|---|
+| Student wellness | Filter, scatterplot, regression | Compare coefficients with a direct R fit; add diagnostics and report |
+| Statistics laboratory | Normal probability and CLT tabs | Compare simulation means with theory; add interval coverage |
+| Survival explorer | Grouped Kaplan–Meier curves with censor marks | Compare with `survfit`; add risk tables and Cox diagnostics |
+| Meta-analysis | Random-effects forest plot using synthetic studies | Compare pooled estimate with `metafor`; add sensitivity analysis |
+| Mathematics laboratory | Function plot and numerical integral | Compare with analytic integrals; add derivative and Riemann sum views |
+| Public health dashboard | Synthetic region-by-year rates and trend plots | Check denominators and missingness; add accessible geographic display |
+
+Each pathway requires a requirements document, data dictionary, modular source code, at least five test cases, a user guide and a deployment decision. These are project briefs, not six finished applications.
+
+## Guided laboratory
+
+1. Run the first example in a fresh R session.
+2. Complete the first three exercises and record expected versus observed behavior.
+3. Implement one extension and demonstrate that existing behavior is preserved.
+4. Submit the source, test evidence and a short explanation of limitations.
+
+
+## Extended worked investigation: Acceptance criteria
+
+Translate a research question into observable behavior. Specify the dataset, expected output, invalid input behavior and interpretation limits. A project is not complete merely because its interface renders.
+
+```r
+d <- data.frame(group = c("A", "A", "B"), score = c(2, 4, 9))
+aggregate(score ~ group, d, mean)
+```
+
+**Interpretation.** Expected group means are A = 3 and B = 9; use these as a deterministic acceptance test.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Write a research question.
+2. Identify the intended audience.
+3. Create a data dictionary.
+4. Sketch the interface.
+5. Specify five acceptance tests.
+6. Add a diagnostic plot.
+7. Explain the limits of the regression.
+8. Create a module for filtering.
+9. Write a user guide.
+10. Present a deployment and maintenance plan.
+
+## Chapter project
+
+Complete the chapter laboratory as a standalone application with a README, explicit dependencies, input validation, and a documented test plan. For Chapter 16, select one capstone pathway and implement its minimum viable product.
+
+| Assessment criterion | Points |
+|---|---:|
+| Correct implementation | 35 |
+| Testing and validation | 25 |
+| Usability and accessibility | 20 |
+| Documentation and interpretation | 20 |
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [Shinylive](https://github.com/posit-dev/r-shinylive)
+- [renv documentation](https://rstudio.github.io/renv/)
+
+
+## Interactive investigation
+
+[Download the application source](../downloads/capstone-math.zip). Run `shiny::runApp("apps/capstone-math")` from the project root. Compare midpoint and left rules as the number of rectangles increases.
+
+Record three settings, the resulting output, and an explanation. The optional browser build can be generated using `scripts/export-browser.R`.

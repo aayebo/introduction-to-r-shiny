@@ -1,0 +1,173 @@
+# Interactive Data Visualization
+
+## Learning objectives
+
+- Implement and explain mapping variables to visual properties.
+- Implement and explain comparing groups.
+- Implement and explain interactive graphics with plotly.
+- Implement and explain brushing and linked summaries.
+- Develop a exploratory data analysis platform with validated outputs.
+
+## Motivating application
+
+A research team wants to explore a synthetic dataset of 300 student records without repeatedly editing R scripts. The data contain study hours, sleep hours, stress scores, GPA and major. These are simulated observations, not actual student records. This chapter develops components of a exploratory data analysis platform. The applications are intended for learning, not individual assessment or clinical decisions.
+
+## Preparation
+
+Install the packages listed in the project README. Each example is a complete app.R file in its own directory with a copy of the dataset. Open the file in RStudio and choose Run App, or use `shiny::runApp()` with the directory path.
+
+## Mapping variables to visual properties
+
+A plot is a representation of data, not merely decoration. In ggplot2, aesthetics map columns to position, color or other visual properties. A mapping inside aes() varies with observations; a fixed color outside aes() does not. A Shiny selector returns a string, so use .data[[input$variable]] to refer to the selected column. Restrict choices to numeric columns when constructing histograms. The bin count changes the representation, not the observations. Compare several bin counts before making claims about modality.
+
+### Worked example 5.1
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(ggplot2)
+ui <- fluidPage(selectInput("v", "Variable", c("SleepHours", "StudyHours", "StressScore", "GPA")), sliderInput("bins", "Bins", 5, 40, 15), plotOutput("p"))
+server <- function(input, output, session) {
+ output$p <- renderPlot({ggplot(wellness, aes(x=.data[[input$v]])) + geom_histogram(bins=input$bins, fill="steelblue", color="white") + theme_minimal()})
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is mapping variables to visual properties. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Change bins from 5 to 40 and explain why the apparent shape changes.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Comparing groups
+
+Boxplots summarize medians, quartiles and potential outliers. They do not establish that observations beyond the whiskers are erroneous. Group sample sizes matter: a narrow box based on a small group is not necessarily reliable evidence of low variability. Overlay jittered points to reveal the underlying observations. Avoid interpreting group differences as causal effects.
+
+### Worked example 5.2
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(ggplot2)
+ui <- fluidPage(selectInput("v", "Outcome", c("GPA", "StressScore", "SleepHours")), plotOutput("p"))
+server <- function(input, output, session) {
+ output$p <- renderPlot({ggplot(wellness, aes(x=Major,y=.data[[input$v]])) + geom_boxplot(outlier.shape=NA) + geom_jitter(width=.15,alpha=.25) + theme_minimal()})
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is comparing groups. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Compare the median and spread across majors; explain why this is descriptive only.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Interactive graphics with Plotly
+
+Plotly adds hover information and zooming to a plot. The output and rendering functions must match: plotlyOutput() pairs with renderPlotly(). Tooltips should show meaningful values rather than confidential identifiers. Interactivity can improve exploration but cannot replace a clear axis label or an accessible text summary.
+
+### Worked example 5.3
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(ggplot2)
+library(plotly)
+ui <- fluidPage(selectInput("x", "Predictor", c("StudyHours", "SleepHours", "StressScore")), plotlyOutput("p"))
+server <- function(input, output, session) {
+ output$p <- renderPlotly({ggplotly(ggplot(wellness,aes(x=.data[[input$x]],y=GPA,color=Major))+geom_point()+theme_minimal())})
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is interactive graphics with plotly. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Hover over a point and identify the variables represented; zoom and reset the view.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Brushing and linked summaries
+
+A brush is a rectangular selection on a plot. brushedPoints() returns the observations within that region. The selection is a subset, not a random sample, so its summary should not be generalized to the full population. Before a brush exists, explicitly choose whether to display all observations or none.
+
+### Worked example 5.4
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(plotOutput("p",brush="region"), tableOutput("summary"))
+server <- function(input, output, session) {
+ output$p <- renderPlot(plot(wellness$StudyHours,wellness$GPA,xlab="Study hours",ylab="GPA",pch=19,col="steelblue"))
+ selected <- reactive({if(is.null(input$region)) wellness else brushedPoints(wellness,input$region,xvar="StudyHours",yvar="GPA")})
+ output$summary <- renderTable({d <- selected(); data.frame(n=nrow(d),mean_GPA=if(nrow(d)) mean(d$GPA) else NA_real_)})
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is brushing and linked summaries. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Brush a high-GPA region and compare its mean with the full dataset.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Guided laboratory
+
+Run the four examples in order. For each, draw a dependency diagram from controls to outputs. Modify the final application to include a clear title, an explanation of the data source and a second output that answers a distinct research question. Test the initial state, a changed selection and a boundary condition. Record expected and observed results.
+
+
+## Extended worked investigation: Visual comparison
+
+Use consistent axes and units when comparing groups. Automatic axis rescaling can exaggerate differences. A scatterplot can reveal nonlinearity and outliers but cannot establish causation.
+
+```r
+plot(mtcars$wt, mtcars$mpg, xlab = "Weight (1000 lb)", ylab = "Miles per gallon")
+```
+
+**Interpretation.** The relationship is generally negative; vehicle weight alone does not establish a causal effect.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the purpose of mapping variables to visual properties and identify the relevant functions in Example 5.1.
+2. Change bins from 5 to 40 and explain why the apparent shape changes. Document the result and explain it in your own words.
+3. Explain the purpose of comparing groups and identify the relevant functions in Example 5.2.
+4. Compare the median and spread across majors; explain why this is descriptive only. Document the result and explain it in your own words.
+5. Explain the purpose of interactive graphics with plotly and identify the relevant functions in Example 5.3.
+6. Hover over a point and identify the variables represented; zoom and reset the view. Document the result and explain it in your own words.
+7. Explain the purpose of brushing and linked summaries and identify the relevant functions in Example 5.4.
+8. Brush a high-GPA region and compare its mean with the full dataset. Document the result and explain it in your own words.
+9. Identify a misleading interpretation that a user might make in the exploratory data analysis platform and revise the interface to discourage it.
+10. Design a test for a boundary condition and describe the expected result.
+
+## Independent project: Exploratory data analysis platform
+
+Combine at least three techniques from this chapter into a standalone application. Include a README with setup instructions, a description of the data and a test table. Submit the complete source directory and a short interpretation of the results. Assess correctness (40%), usability (25%), reproducibility (20%) and interpretation (15%).
+
+## Troubleshooting
+
+If an output is blank, check that the UI identifier matches the server output name and that the rendering function matches the output container. Check the R console for errors. If a package is missing, install it before starting the app. If a data file is missing, run the app from its own directory.
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [ggplot2 documentation](https://ggplot2.tidyverse.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)
+- [Quarto documentation](https://quarto.org/)

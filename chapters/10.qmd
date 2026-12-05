@@ -1,0 +1,171 @@
+# Interactive Statistical Inference
+
+## Learning objectives
+
+- Explain and implement known-sd confidence interval in a reactive application.
+- Explain and implement one-sample t test in a reactive application.
+- Explain and implement one-way anova in a reactive application.
+- Explain and implement power planning in a reactive application.
+- Evaluate assumptions and communicate limitations.
+
+## Motivating application
+
+A researcher wants to examine how sample size and variability affect uncertainty before interpreting study findings.
+
+This chapter covers Confidence intervals, tests, assumptions, effect sizes and power. All data are synthetic or simulated; results are instructional, not clinical or individual recommendations.
+
+## Preparation
+
+Install `shiny` and, for Chapter 12, `survival` and `metafor`. Run each example using `shiny::runApp("apps/ch10-example01")` from the project root, replacing the example number as needed.
+
+## Known-SD confidence interval
+
+A confidence procedure has a long-run coverage rate under its assumptions. This z interval requires known population SD and a normal sampling distribution or adequate approximation. It is not a posterior probability.
+
+### Worked example 10.1
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Known-SD confidence interval"), sidebarLayout(sidebarPanel(numericInput("m","Sample mean",50), numericInput("s","Population SD",12,min=.01), numericInput("n","Sample size",36,min=1,step=1), selectInput("cl","Confidence",c(.90,.95,.99),selected=.95)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    req(is.finite(input$m),input$s>0,input$n>=1,input$n==floor(input$n)); e <- qnorm((1+as.numeric(input$cl))/2)*input$s/sqrt(input$n); plot(c(input$m-e,input$m+e),c(1,1),type="b",pch=19,yaxt="n",ylab="",xlab="Mean",main="Known-SD z interval"); points(input$m,1,pch=19,col="red")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for known-sd confidence interval. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Double n and compare the margin of error. Record the inputs, observed output and a statistical explanation.
+
+## One-sample t test
+
+The t statistic standardizes the difference from the null using the estimated standard error. Choose the alternative before inspecting results. Independence is a design assumption, not something a histogram establishes.
+
+### Worked example 10.2
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("One-sample t test"), sidebarLayout(sidebarPanel(numericInput("m","Null mean",7), selectInput("alt","Alternative",c("two.sided","less","greater"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    x <- wellness$SleepHours; t <- t.test(x,mu=input$m,alternative=input$alt); hist(x,col="lightblue",main=sprintf("t = %.3f; p = %.4g",t$statistic,t$p.value),xlab="Sleep hours"); abline(v=input$m,col="red")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for one-sample t test. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare the two-sided and greater alternatives at a null mean of 7. Record the inputs, observed output and a statistical explanation.
+
+## One-way ANOVA
+
+ANOVA tests equality of population means, not equality of every pair. Classical inference assumes independent errors, common variance and approximately normal residuals. A significant omnibus test requires follow-up comparisons with multiplicity control.
+
+### Worked example 10.3
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("One-way ANOVA"), sidebarLayout(sidebarPanel(selectInput("v","Outcome",c("SleepHours","StressScore","GPA"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    d <- data.frame(y=wellness[[input$v]],g=factor(wellness$Major)); fit <- aov(y~g,data=d); boxplot(y~g,data=d,las=2,col="lightblue",ylab=input$v,main=sprintf("ANOVA p = %.4g",summary(fit)[[1]][1,"Pr(>F)"]))
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for one-way anova. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare outcomes and explain why a small p-value is not a measure of practical importance. Record the inputs, observed output and a statistical explanation.
+
+## Power planning
+
+Power is the probability of rejecting the null under a specified alternative. This calculation assumes independent equal-sized groups, common SD and a two-sided test at alpha .05.
+
+### Worked example 10.4
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Power planning"), sidebarLayout(sidebarPanel(sliderInput("d","Standardized difference",.1,1.5,.5,step=.1), sliderInput("n","Maximum sample size per group",10,200,100)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    n <- 2:input$n; pow <- sapply(n,function(k) power.t.test(n=k,delta=input$d,sd=1,type="two.sample",strict=TRUE)$power); plot(n,pow,type="l",ylim=c(0,1),xlab="Sample size per group",ylab="Power"); abline(h=.8,lty=2)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for power planning. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare the required sample sizes for standardized differences .3 and .8. Record the inputs, observed output and a statistical explanation.
+
+## Guided laboratory
+
+Run all four applications. For each, record a baseline, change one input, and explain the output using the statistical assumptions discussed above. Reproduce one result independently in an R script. Test an extreme valid input and document any warning.
+
+
+## Extended worked investigation: Inference and assumptions
+
+A confidence interval describes a procedure with long-run coverage, not a probability that a fixed parameter lies in an observed interval. A one-sample t procedure assumes independent observations and approximate normality for small samples.
+
+```r
+x <- c(38, 40, 42, 44, 46)
+t.test(x, mu = 40)
+```
+
+**Interpretation.** The mean is 42; the two-sided test does not reject at 0.05.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Double n and compare the margin of error.
+2. Identify an assumption of known-sd confidence interval and describe a situation in which it fails.
+3. Compare the two-sided and greater alternatives at a null mean of 7.
+4. Identify an assumption of one-sample t test and describe a situation in which it fails.
+5. Compare outcomes and explain why a small p-value is not a measure of practical importance.
+6. Identify an assumption of one-way anova and describe a situation in which it fails.
+7. Compare the required sample sizes for standardized differences .3 and .8.
+8. Identify an assumption of power planning and describe a situation in which it fails.
+9. Add a text output explaining the numerical result of one application.
+10. Design a validation test for an invalid or extreme input.
+
+## Chapter project
+
+Combine at least three of the worked examples into a tabbed application. Add explanatory text, input validation, and a reproducible example. Submit the app source, a README, and a short interpretation of results.
+
+Assessment: statistical correctness (40%), reactive implementation (30%), usability (20%), documentation (10%).
+
+## Further reading
+
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [R statistical functions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)
+- [Shiny documentation](https://shiny.posit.co/r/)
+
+
+## Interactive investigation
+
+[Download the application source](../downloads/capstone-statistics.zip). Run `shiny::runApp("apps/capstone-statistics")` from the project root. Compare empirical coverage with 95% and explain Monte Carlo variability.
+
+Record three settings, the resulting output, and an explanation. The optional browser build can be generated using `scripts/export-browser.R`.

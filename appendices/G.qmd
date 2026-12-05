@@ -1,0 +1,99 @@
+# Selected Exercise Solutions
+
+
+
+## Chapter 1: Input and output contracts
+
+Solution to the extended worked investigation: Compare 5 and 30 breaks; the apparent peaks can change while the sample mean remains fixed.
+
+A histogram is a count of observations within intervals, not a density unless explicitly normalized. Changing bins changes the representation, not the observations. Keep the dataset fixed when comparing settings.
+
+## Chapter 2: Interface state
+
+Solution to the extended worked investigation: The displayed label is Waiting time, but the value returned is waiting.
+
+A visible label explains a control to the reader; an identifier connects it to server code. Two controls with the same ID create ambiguity. Group controls by task rather than by R function.
+
+## Chapter 3: Server computation
+
+Solution to the extended worked investigation: The mean is 4 and the sample standard deviation is 2.
+
+Separate numerical computation from presentation. An output should not be the source of another output; both should consume the same reactive calculation. This makes testing easier.
+
+## Chapter 4: Reactive invalidation
+
+Solution to the extended worked investigation: The test sets x to 3 and checks the computation independently of the browser.
+
+A reactive expression is lazy and cached until a dependency changes. An observer is appropriate for side effects. Changing an unrelated input should not invalidate a computation that does not read it.
+
+## Chapter 5: Visual comparison
+
+Solution to the extended worked investigation: The relationship is generally negative; vehicle weight alone does not establish a causal effect.
+
+Use consistent axes and units when comparing groups. Automatic axis rescaling can exaggerate differences. A scatterplot can reveal nonlinearity and outliers but cannot establish causation.
+
+## Chapter 6: Missingness and filtering
+
+Solution to the extended worked investigation: Two observed values, one missing value, mean 5.
+
+A filter defines the population represented by a result. Report the number of retained rows and the number of missing values. A zero-row result is not evidence of a zero mean.
+
+## Chapter 7: Dashboard metrics
+
+Solution to the extended worked investigation: There are 11 four-cylinder cars; mean fuel economy is about 26.66 mpg.
+
+A value box needs a denominator, units and a time or filter context. A large number without context can mislead. Ensure all cards update from the same filtered data.
+
+## Chapter 8: File validation
+
+Solution to the extended worked investigation: The valid data frame passes; a character score column fails.
+
+An uploaded filename is not proof of file type or schema. Parse cautiously, limit size, validate column names and numeric types, and never execute uploaded content.
+
+## Chapter 9: Simulation accuracy
+
+Solution to the extended worked investigation: The estimate should be close to 0.975, not necessarily identical.
+
+Monte Carlo estimates fluctuate. For independent Bernoulli trials the estimated standard error is approximately sqrt(p(1-p)/B). Increasing B by four roughly halves simulation error.
+
+## Chapter 10: Inference and assumptions
+
+Solution to the extended worked investigation: The mean is 42; the two-sided test does not reject at 0.05.
+
+A confidence interval describes a procedure with long-run coverage, not a probability that a fixed parameter lies in an observed interval. A one-sample t procedure assumes independent observations and approximate normality for small samples.
+
+## Chapter 11: Prediction versus explanation
+
+Solution to the extended worked investigation: Inspect curvature and spread; in-sample residuals are not independent test errors.
+
+A fitted relationship is not automatically a useful predictor. Evaluate on held-out observations, and perform preprocessing using training data only. Residual patterns can reveal model misspecification.
+
+## Chapter 12: Censoring and effect scales
+
+Solution to the extended worked investigation: The ratios are 0.8 and 1.2; the first represents 20% lower relative risk, not 20 percentage points.
+
+Right censoring means the event was not observed before follow-up ended. It does not imply the patient never experiences the event. A log risk ratio must be exponentiated to interpret the ratio scale.
+
+## Chapter 13: Module boundaries
+
+Solution to the extended worked investigation: The reactive argument x must be called as x() inside the renderer.
+
+A module should have an explicit input and return contract. Namespace IDs in the UI and use local IDs in the module server. Reusing the same module with different instance IDs isolates state.
+
+## Chapter 14: Testing boundaries
+
+Solution to the extended worked investigation: All three assertions should pass.
+
+A test suite should include normal, boundary and invalid inputs. Caching must include every dependency that changes the result, including user-specific data when relevant.
+
+## Chapter 15: Deployment decisions
+
+Solution to the extended worked investigation: Export is only a first step; test the exported app over HTTP and verify package support.
+
+Static hosting serves files rather than executing R processes. Shinylive runs compatible R code in the browser; server hosting is required for incompatible packages or protected server-side resources. Never bundle secrets into a browser app.
+
+## Chapter 16: Acceptance criteria
+
+Solution to the extended worked investigation: Expected group means are A = 3 and B = 9; use these as a deterministic acceptance test.
+
+Translate a research question into observable behavior. Specify the dataset, expected output, invalid input behavior and interpretation limits. A project is not complete merely because its interface renders.

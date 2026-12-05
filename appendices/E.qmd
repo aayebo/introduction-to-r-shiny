@@ -1,0 +1,16 @@
+# Common Errors and Troubleshooting
+
+| Symptom | Likely cause | Diagnostic action |
+|---|---|---|
+| Blank plot | ID mismatch | Compare `plotOutput` and `output$` names |
+| Reactive context error | Input read outside reactive scope | Move read inside reactive or renderer |
+| Object is a function | Reactive not called | Use `filtered()` rather than `filtered` |
+| Missing package | Dependency absent | Install in active R environment |
+| Empty table | Filters exclude rows | Display row count and validation |
+| Invalid model | Too few observations or constant predictor | Check sample size and variation |
+| Upload fails | Invalid schema or size | Validate file before analysis |
+| Works locally only | Path or package mismatch | Use relative paths and deployment logs |
+
+## Debugging protocol
+
+Reproduce the issue with a minimal dataset, record input values, inspect the R console, and isolate the calculation in an ordinary R function. Test that function with known answers. Reconnect it to Shiny only after the computation is correct. Avoid displaying stack traces or private records in public error messages. Test the original failure and a normal case after making a correction.

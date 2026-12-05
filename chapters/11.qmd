@@ -1,0 +1,166 @@
+# Regression and Predictive Modeling
+
+## Learning objectives
+
+- Explain and implement simple linear regression in a reactive application.
+- Explain and implement multiple regression diagnostics in a reactive application.
+- Explain and implement logistic regression in a reactive application.
+- Explain and implement holdout prediction in a reactive application.
+- Evaluate assumptions and communicate limitations.
+
+## Motivating application
+
+An education researcher wants to explore associations between study habits and academic performance without confusing prediction with causation.
+
+This chapter covers Linear models, diagnostics, logistic models and out-of-sample evaluation. All data are synthetic or simulated; results are instructional, not clinical or individual recommendations.
+
+## Preparation
+
+Install `shiny` and, for Chapter 12, `survival` and `metafor`. Run each example using `shiny::runApp("apps/ch11-example01")` from the project root, replacing the example number as needed.
+
+## Simple linear regression
+
+The slope is the estimated change in mean response per unit increase in the predictor. R-squared describes in-sample variation explained, not causality or external accuracy.
+
+### Worked example 11.1
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("Simple linear regression"), sidebarLayout(sidebarPanel(selectInput("x","Predictor",c("StudyHours","SleepHours","StressScore"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    d <- data.frame(x=wellness[[input$x]],y=wellness$GPA); fit <- lm(y~x,d); plot(d$x,d$y,xlab=input$x,ylab="GPA",pch=19,col="steelblue"); abline(fit,col="red",lwd=2); title(sprintf("Slope %.3f; R-squared %.3f",coef(fit)[2],summary(fit)$r.squared))
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for simple linear regression. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare slopes across predictors and explain why units matter. Record the inputs, observed output and a statistical explanation.
+
+## Multiple regression diagnostics
+
+A partial coefficient describes an association holding other included predictors fixed. Residual plots can reveal nonlinearity and unequal variance but cannot establish independence or absence of confounding.
+
+### Worked example 11.2
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("Multiple regression diagnostics"), sidebarLayout(sidebarPanel(checkboxGroupInput("x","Predictors",c("StudyHours","SleepHours","StressScore"),selected=c("StudyHours","SleepHours"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    req(length(input$x)>0); fit <- lm(reformulate(input$x,response="GPA"),data=wellness); plot(fitted(fit),resid(fit),pch=19,col="steelblue",xlab="Fitted GPA",ylab="Residual"); abline(h=0,lty=2)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for multiple regression diagnostics. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Add stress score and compare residual patterns. Record the inputs, observed output and a statistical explanation.
+
+## Logistic regression
+
+Logistic regression models log odds as a linear function of predictors. Exponentiating a coefficient gives an odds ratio, not a risk ratio. The threshold here is illustrative and should not be used to classify real students.
+
+### Worked example 11.3
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("Logistic regression"), sidebarLayout(sidebarPanel(selectInput("x","Predictor",c("StudyHours","SleepHours","StressScore"))), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    d <- data.frame(x=wellness[[input$x]],y=as.integer(wellness$GPA>=3)); fit <- glm(y~x,data=d,family=binomial()); grid <- data.frame(x=seq(min(d$x),max(d$x),length.out=100)); plot(d$x,jitter(d$y,amount=.025),ylim=c(-.05,1.05),xlab=input$x,ylab="Probability of GPA >= 3",col="gray"); lines(grid$x,predict(fit,grid,type="response"),col="blue",lwd=3)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for logistic regression. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare probability curves for sleep and stress. Record the inputs, observed output and a statistical explanation.
+
+## Holdout prediction
+
+Evaluate predictions on data not used to fit the model. Repeatedly choosing predictors based on the same holdout compromises its independence; use validation or cross-validation for tuning.
+
+### Worked example 11.4
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(titlePanel("Holdout prediction"), sidebarLayout(sidebarPanel(sliderInput("seed","Split seed",1,100,42), checkboxGroupInput("x","Predictors",c("StudyHours","SleepHours","StressScore"),selected="StudyHours")), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    req(length(input$x)>0); set.seed(input$seed); train <- sample(seq_len(nrow(wellness)),floor(.7*nrow(wellness))); fit <- lm(reformulate(input$x,response="GPA"),wellness[train,]); test <- wellness[-train,]; pred <- predict(fit,test); plot(test$GPA,pred,xlab="Observed GPA",ylab="Predicted GPA",main=sprintf("Holdout RMSE %.3f",sqrt(mean((test$GPA-pred)^2)))); abline(0,1,col="red")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for holdout prediction. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare different seeds without selecting the best-looking split. Record the inputs, observed output and a statistical explanation.
+
+## Guided laboratory
+
+Run all four applications. For each, record a baseline, change one input, and explain the output using the statistical assumptions discussed above. Reproduce one result independently in an R script. Test an extreme valid input and document any warning.
+
+
+## Extended worked investigation: Prediction versus explanation
+
+A fitted relationship is not automatically a useful predictor. Evaluate on held-out observations, and perform preprocessing using training data only. Residual patterns can reveal model misspecification.
+
+```r
+fit <- lm(mpg ~ wt, data = mtcars)
+plot(fitted(fit), resid(fit)); abline(h = 0, lty = 2)
+```
+
+**Interpretation.** Inspect curvature and spread; in-sample residuals are not independent test errors.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Compare slopes across predictors and explain why units matter.
+2. Identify an assumption of simple linear regression and describe a situation in which it fails.
+3. Add stress score and compare residual patterns.
+4. Identify an assumption of multiple regression diagnostics and describe a situation in which it fails.
+5. Compare probability curves for sleep and stress.
+6. Identify an assumption of logistic regression and describe a situation in which it fails.
+7. Compare different seeds without selecting the best-looking split.
+8. Identify an assumption of holdout prediction and describe a situation in which it fails.
+9. Add a text output explaining the numerical result of one application.
+10. Design a validation test for an invalid or extreme input.
+
+## Chapter project
+
+Combine at least three of the worked examples into a tabbed application. Add explanatory text, input validation, and a reproducible example. Submit the app source, a README, and a short interpretation of results.
+
+Assessment: statistical correctness (40%), reactive implementation (30%), usability (20%), documentation (10%).
+
+## Further reading
+
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [R statistical functions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)
+- [Shiny documentation](https://shiny.posit.co/r/)

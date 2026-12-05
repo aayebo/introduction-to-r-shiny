@@ -1,0 +1,139 @@
+# Shiny Modules and Application Architecture
+
+## Learning objectives
+
+By the end of this chapter, readers should be able to explain the design choices in each example, implement the application, test its behavior, and document its limitations.
+
+## Preparation
+
+Install R and the `shiny` package. Run examples from the project root using `shiny::runApp("apps/ch13-example01")`.
+
+## Namespaces and reusable interfaces
+
+A module is a small Shiny application with a defined interface. Without namespacing, two controls called `n` share an identifier and cannot be addressed independently. `NS(id)` constructs a unique identifier for every input and output in a module UI. `moduleServer()` establishes the corresponding server scope. Inside that scope, `input$n` refers to the local control, not a global input. The parent server chooses instance identifiers; they must match the UI identifiers.
+
+In the first example, both instances use the same functions but receive different vectors. Moving one slider should not change the other summary. The return value is a reactive expression: callers must invoke it with parentheses inside a reactive context. Returning the expression rather than its current value preserves the dependency graph.
+
+### Worked example 13.1
+
+```r
+library(shiny)
+summaryUI <- function(id) {
+  ns <- NS(id)
+  tagList(sliderInput(ns("n"), "Sample size", 5, 100, 30),
+          verbatimTextOutput(ns("stats")))
+}
+summaryServer <- function(id, values) {
+  moduleServer(id, function(input, output, session) {
+    selected <- reactive(head(values, input$n))
+    output$stats <- renderPrint(summary(selected()))
+    selected
+  })
+}
+ui <- fluidPage(titlePanel("Reusable summaries"),
+                fluidRow(column(6, summaryUI("a")),
+                         column(6, summaryUI("b"))))
+server <- function(input, output, session) {
+  summaryServer("a", seq_len(100))
+  summaryServer("b", sqrt(seq_len(100)))
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Passing reactive data between modules
+
+A module should accept explicit arguments rather than reading arbitrary objects from the global environment. This makes the data contract visible. The filter module accepts a reactive data frame and returns a reactive subset. The parent owns the original data and decides how to display the result. This separation allows a different visualization to consume the same filtered data without rewriting the filter.
+
+An empty subset is a legitimate result, not necessarily a programming error. The parent validates the subset before aggregation. For larger applications, place module definitions in `R/` and keep the top-level `app.R` focused on composition. Avoid storing user-specific mutable state outside the server function because global objects may be shared across sessions.
+
+### Worked example 13.2
+
+```r
+library(shiny)
+filterUI <- function(id) {
+  ns <- NS(id)
+  sliderInput(ns("range"), "Petal length", 1, 7, c(1,7))
+}
+filterServer <- function(id, data) {
+  moduleServer(id, function(input, output, session) {
+    reactive({
+      d <- data()
+      d[d$Petal.Length >= input$range[1] &
+        d$Petal.Length <= input$range[2], , drop = FALSE]
+    })
+  })
+}
+ui <- fluidPage(filterUI("filter"), tableOutput("summary"))
+server <- function(input, output, session) {
+  selected <- filterServer("filter", reactive(iris))
+  output$summary <- renderTable({
+    d <- selected()
+    validate(need(nrow(d)>0, "No matching rows"))
+    aggregate(Sepal.Length ~ Species, d, mean)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Investigation
+
+Run the application, change one input at a time, and record which outputs change. Explain the observed behavior using the reactive dependency graph.
+
+## Guided laboratory
+
+1. Run the first example in a fresh R session.
+2. Complete the first three exercises and record expected versus observed behavior.
+3. Implement one extension and demonstrate that existing behavior is preserved.
+4. Submit the source, test evidence and a short explanation of limitations.
+
+
+## Extended worked investigation: Module boundaries
+
+A module should have an explicit input and return contract. Namespace IDs in the UI and use local IDs in the module server. Reusing the same module with different instance IDs isolates state.
+
+```r
+library(shiny)
+summaryUI <- function(id) textOutput(NS(id, "value"))
+summaryServer <- function(id, x) moduleServer(id, function(input, output, session) {
+ output$value <- renderText(mean(x()))
+})
+```
+
+**Interpretation.** The reactive argument x must be called as x() inside the renderer.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain why duplicate input IDs are problematic.
+2. Draw the dependency graph of example 13.2.
+3. Add a third summary module.
+4. Change the summary module to return a mean.
+5. Add a species filter to the filter module.
+6. Test an empty subset.
+7. Move module functions into R/ modules.
+8. Explain why mutable global state is risky.
+9. Create a plot module consuming the filtered data.
+10. Document the input and return contract of each module.
+
+## Chapter project
+
+Complete the chapter laboratory as a standalone application with a README, explicit dependencies, input validation, and a documented test plan. For Chapter 16, select one capstone pathway and implement its minimum viable product.
+
+| Assessment criterion | Points |
+|---|---:|
+| Correct implementation | 35 |
+| Testing and validation | 25 |
+| Usability and accessibility | 20 |
+| Documentation and interpretation | 20 |
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [Shinylive](https://github.com/posit-dev/r-shinylive)
+- [renv documentation](https://rstudio.github.io/renv/)

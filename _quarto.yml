@@ -1,0 +1,72 @@
+project:
+  type: book
+  output-dir: _book
+  resources:
+  - downloads/**
+  - images/**
+book:
+  title: Introduction to R Shiny
+  subtitle: Building Interactive Web Applications for Data Science, Statistics, and
+    Research
+  author: Abraham Ayebo
+  chapters:
+  - index.qmd
+  - preface.qmd
+  - part: Foundations of R Shiny
+    chapters:
+    - chapters/01.qmd
+    - chapters/02.qmd
+    - chapters/03.qmd
+    - chapters/04.qmd
+  - part: Building Interactive Data Applications
+    chapters:
+    - chapters/05.qmd
+    - chapters/06.qmd
+    - chapters/07.qmd
+    - chapters/08.qmd
+  - part: Applications in Statistics, Mathematics, and Research
+    chapters:
+    - chapters/09.qmd
+    - chapters/10.qmd
+    - chapters/11.qmd
+    - chapters/12.qmd
+  - part: Advanced Development and Deployment
+    chapters:
+    - chapters/13.qmd
+    - chapters/14.qmd
+    - chapters/15.qmd
+    - chapters/16.qmd
+  - gallery.qmd
+  - about-author.qmd
+  appendices:
+  - appendices/A.qmd
+  - appendices/B.qmd
+  - appendices/C.qmd
+  - appendices/D.qmd
+  - appendices/E.qmd
+  - appendices/F.qmd
+  - appendices/G.qmd
+  cover-image: images/cover.png
+format:
+  html:
+    theme: cosmo
+    code-copy: true
+    toc: true
+    css: styles/book.css
+    code-overflow: wrap
+    number-sections: true
+  pdf:
+    documentclass: scrreprt
+    papersize: letter
+    geometry:
+    - margin=0.85in
+    fontsize: 11pt
+    toc: true
+    number-sections: true
+    colorlinks: true
+    code-overflow: wrap
+  epub:
+    toc: true
+    number-sections: true
+execute:
+  enabled: false

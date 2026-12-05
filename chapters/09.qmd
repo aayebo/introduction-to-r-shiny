@@ -1,0 +1,173 @@
+# Statistical Simulation and Probability
+
+## Learning objectives
+
+- Explain and implement normal probability in a reactive application.
+- Explain and implement binomial probabilities in a reactive application.
+- Explain and implement sampling distribution in a reactive application.
+- Explain and implement monte carlo estimation in a reactive application.
+- Evaluate assumptions and communicate limitations.
+
+## Motivating application
+
+A statistics instructor wants students to distinguish the distribution of observations from the distribution of a statistic.
+
+This chapter covers Probability models, independent sampling, Monte Carlo error, and the central limit theorem. All data are synthetic or simulated; results are instructional, not clinical or individual recommendations.
+
+## Preparation
+
+Install `shiny` and, for Chapter 12, `survival` and `metafor`. Run each example using `shiny::runApp("apps/ch09-example01")` from the project root, replacing the example number as needed.
+
+## Normal probability
+
+A density is not a probability at a point. Integrate the density over an interval; pnorm computes the cumulative area. The shaded region is truncated at five standard deviations for display only.
+
+### Worked example 9.1
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Normal probability"), sidebarLayout(sidebarPanel(sliderInput("mu","Mean",-3,3,0), sliderInput("s","SD",0.5,3,1), sliderInput("q","Cutoff",-6,6,1.96,step=.01)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    x <- seq(input$mu-5*input$s,input$mu+5*input$s,length.out=500); y <- dnorm(x,input$mu,input$s); plot(x,y,type="l",xlab="Value",ylab="Density"); i <- x<=input$q; if(any(i)) polygon(c(x[i],rev(x[i])),c(y[i],rep(0,sum(i))),col="lightblue",border=NA); lines(x,y); title(sprintf("P(X <= cutoff) = %.4f",pnorm(input$q,input$mu,input$s)))
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for normal probability. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Set the mean to 1 and SD to 1; compare the probability at 1.96 with the standard normal result. Record the inputs, observed output and a statistical explanation.
+
+## Binomial probabilities
+
+The binomial model assumes a fixed number of independent trials with a common success probability. Unlike a density, each bar is a point probability.
+
+### Worked example 9.2
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Binomial probabilities"), sidebarLayout(sidebarPanel(sliderInput("n","Trials",1,100,20), sliderInput("p","Success probability",0,1,.3,step=.01)), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  output$p <- renderPlot({
+    k <- 0:input$n; plot(k,dbinom(k,input$n,input$p),type="h",lwd=3,xlab="Successes",ylab="Probability")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for binomial probabilities. The output identifier `p` connects the plot container to `renderPlot()`. The plot is invalidated when a reactive input it reads changes. 
+
+### Investigation
+
+Compare p=.1 and p=.5 at n=20. Record the inputs, observed output and a statistical explanation.
+
+## Sampling distribution
+
+The central limit theorem concerns standardized sample means, not the shape of the original population. All three populations here have mean one; their variances differ. Repeated samples must be independent.
+
+### Worked example 9.3
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Sampling distribution"), sidebarLayout(sidebarPanel(sliderInput("n","Sample size",1,100,30), selectInput("pop","Population",c("Exponential","Uniform","Normal")), actionButton("go","Simulate")), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  sims <- eventReactive(input$go, { n <- input$n; replicate(1000, mean(switch(input$pop, Exponential=rexp(n), Uniform=runif(n,0,2), Normal=rnorm(n,1,1)))) }, ignoreNULL=FALSE)
+  output$p <- renderPlot({
+    m <- sims(); hist(m,breaks=25,col="lightblue",main="1000 sample means",xlab="Sample mean"); abline(v=1,col="red",lwd=2)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for sampling distribution. The output identifier `p` connects the plot container to `renderPlot()`. The event-reactive expression stores a simulation until the button is pressed again; changing the controls alone does not resample. 
+
+### Investigation
+
+Compare n=1, 10 and 100 for the exponential population. Record the inputs, observed output and a statistical explanation.
+
+## Monte Carlo estimation
+
+The mean of independent indicators estimates an event probability. Its Monte Carlo standard error is sqrt(p(1-p)/B), where B is the number of replications. More simulations reduce random error, not model bias.
+
+### Worked example 9.4
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Monte Carlo estimation"), sidebarLayout(sidebarPanel(sliderInput("n","Simulations",100,10000,1000,step=100), actionButton("go","Resample")), mainPanel(plotOutput("p"))))
+server <- function(input, output, session) {
+  sims <- eventReactive(input$go, rnorm(input$n)<=1, ignoreNULL=FALSE)
+  output$p <- renderPlot({
+    z <- sims(); plot(seq_along(z),cumsum(z)/seq_along(z),type="l",ylim=c(0,1),xlab="Replications",ylab="Estimated probability"); abline(h=pnorm(1),col="red")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Reading the code
+
+The sidebar collects the parameters for monte carlo estimation. The output identifier `p` connects the plot container to `renderPlot()`. The event-reactive expression stores a simulation until the button is pressed again; changing the controls alone does not resample. 
+
+### Investigation
+
+Repeat the simulation and compare the estimates at B=100 and B=10000. Record the inputs, observed output and a statistical explanation.
+
+## Guided laboratory
+
+Run all four applications. For each, record a baseline, change one input, and explain the output using the statistical assumptions discussed above. Reproduce one result independently in an R script. Test an extreme valid input and document any warning.
+
+
+## Extended worked investigation: Simulation accuracy
+
+Monte Carlo estimates fluctuate. For independent Bernoulli trials the estimated standard error is approximately sqrt(p(1-p)/B). Increasing B by four roughly halves simulation error.
+
+```r
+set.seed(42)
+z <- rnorm(10000)
+p <- mean(z <= 1.96)
+c(estimate = p, exact = pnorm(1.96), mcse = sqrt(p*(1-p)/length(z)))
+```
+
+**Interpretation.** The estimate should be close to 0.975, not necessarily identical.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Set the mean to 1 and SD to 1; compare the probability at 1.96 with the standard normal result.
+2. Identify an assumption of normal probability and describe a situation in which it fails.
+3. Compare p=.1 and p=.5 at n=20.
+4. Identify an assumption of binomial probabilities and describe a situation in which it fails.
+5. Compare n=1, 10 and 100 for the exponential population.
+6. Identify an assumption of sampling distribution and describe a situation in which it fails.
+7. Repeat the simulation and compare the estimates at B=100 and B=10000.
+8. Identify an assumption of monte carlo estimation and describe a situation in which it fails.
+9. Add a text output explaining the numerical result of one application.
+10. Design a validation test for an invalid or extreme input.
+
+## Chapter project
+
+Combine at least three of the worked examples into a tabbed application. Add explanatory text, input validation, and a reproducible example. Submit the app source, a README, and a short interpretation of results.
+
+Assessment: statistical correctness (40%), reactive implementation (30%), usability (20%), documentation (10%).
+
+## Further reading
+
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [R statistical functions](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html)
+- [Shiny documentation](https://shiny.posit.co/r/)
+
+
+## Interactive investigation
+
+[Download the application source](../downloads/ch09-example01.zip). Run `shiny::runApp("apps/ch09-example01")` from the project root. How does changing the standard deviation affect the probability below a fixed cutoff?
+
+Record three settings, the resulting output, and an explanation. The optional browser build can be generated using `scripts/export-browser.R`.

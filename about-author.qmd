@@ -1,0 +1,3 @@
+# About the author {.unnumbered}
+
+Abraham Ayebo is an Associate Professor at the University of Minnesota Rochester. His teaching and scholarly interests include mathematics, statistics, mathematics education and computational approaches to quantitative learning. This book brings together his interests in statistical education, health-science applications and reproducible computational research.

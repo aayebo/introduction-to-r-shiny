@@ -1,0 +1,169 @@
+# Designing the User Interface
+
+## Learning objectives
+
+- Explain and apply designing for a task.
+- Explain and apply choosing input controls.
+- Explain and apply layouts and visual hierarchy.
+- Explain and apply tabs and conditional content.
+- Explain and apply modern interfaces with bslib.
+
+## Motivating question
+
+How can we develop a reliable student wellness questionnaire that another person can use without editing R code?
+
+## Designing for a task
+
+Start with the question the user needs to answer. A wellness questionnaire should group related inputs and avoid asking for names or identifiers. Distinguish an input label from its internal identifier. A good interface makes units, ranges and defaults explicit.
+
+```r
+library(shiny)
+ui <- fluidPage(numericInput("sleep", "Sleep (hours per night)", 7, min = 0, max = 24))
+shinyApp(ui, function(input, output, session) {})
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Choosing input controls
+
+Use sliders for bounded quantities, numeric inputs for precise values, select inputs for mutually exclusive categories and checkboxes for multiple selections. The input type affects the R value returned: a selectInput generally returns a character value, whereas numericInput returns a number.
+
+```r
+library(shiny)
+ui <- fluidPage(
+  sliderInput("stress", "Stress rating (0–10)", 0, 10, 5),
+  selectInput("transport", "Primary transport", c("Walk", "Bus", "Car")),
+  checkboxGroupInput("activities", "Activities", c("Reading", "Exercise", "Music")),
+  verbatimTextOutput("values")
+)
+server <- function(input, output, session) {
+  output$values <- renderPrint(list(stress = input$stress, transport = input$transport, activities = input$activities))
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Layouts and visual hierarchy
+
+A sidebar is useful when a small set of controls governs a larger output area. Avoid placing every control in a single long row. On narrow screens columns may stack. Use descriptive headings and test keyboard navigation.
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Wellness explorer"), sidebarLayout(sidebarPanel(sliderInput("sleep", "Sleep (hours)", 0, 12, 7)), mainPanel(textOutput("summary"))))
+server <- function(input, output, session) {
+  output$summary <- renderText(paste("Reported sleep:", input$sleep, "hours"))
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Tabs and conditional content
+
+Tabs separate related tasks without requiring separate applications. conditionalPanel uses a JavaScript expression evaluated in the browser; it hides or shows content but does not provide security. A hidden input can still retain a value.
+
+```r
+library(shiny)
+ui <- fluidPage(checkboxInput("details", "Show optional details"), conditionalPanel("input.details", textInput("note", "Optional non-identifying note")), tabsetPanel(tabPanel("Overview", textOutput("status")), tabPanel("Help", p("This is a demonstration only."))))
+server <- function(input, output, session) { output$status <- renderText(if (isTRUE(input$details)) "Details visible" else "Details hidden") }
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Modern interfaces with bslib
+
+Bootstrap-based layouts provide responsive components and consistent styling. Use bslib::page_sidebar for a modern application. Install bslib before running this example. Color should supplement, not replace, textual meaning.
+
+```r
+library(shiny)
+library(bslib)
+ui <- page_sidebar(title = "Wellness questionnaire", sidebar = sidebar(numericInput("sleep", "Sleep (hours)", 7, min = 0, max = 24), sliderInput("stress", "Stress (0–10)", 0, 10, 5)), card(card_header("Your responses"), textOutput("summary")))
+server <- function(input, output, session) {
+  output$summary <- renderText({
+    req(input$sleep)
+    validate(need(input$sleep >= 0 && input$sleep <= 24, "Enter 0–24 hours."))
+    paste("Sleep:", input$sleep, "hours; stress:", input$stress)
+  })
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Guided laboratory
+
+Use the final application in this chapter as your starting point. Save a separate copy as app.R. Build a questionnaire with study hours, sleep, stress and transport. Provide a review tab and clear units. Do not collect identifiers or store responses. Test at a narrow viewport. Record expected and observed behavior for each test.
+
+
+## Extended worked investigation: Interface state
+
+A visible label explains a control to the reader; an identifier connects it to server code. Two controls with the same ID create ambiguity. Group controls by task rather than by R function.
+
+```r
+shiny::selectInput("variable", "Variable", choices = c("Waiting time" = "waiting", "Duration" = "eruptions"))
+```
+
+**Interpretation.** The displayed label is Waiting time, but the value returned is waiting.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the central idea of designing for a task in your own words. Identify a situation in which it is useful.
+
+2. Modify Example 1 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+3. Explain the central idea of choosing input controls in your own words. Identify a situation in which it is useful.
+
+4. Modify Example 2 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+5. Explain the central idea of layouts and visual hierarchy in your own words. Identify a situation in which it is useful.
+
+6. Modify Example 3 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+7. Explain the central idea of tabs and conditional content in your own words. Identify a situation in which it is useful.
+
+8. Modify Example 4 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+9. Explain the central idea of modern interfaces with bslib in your own words. Identify a situation in which it is useful.
+
+10. Modify Example 5 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+## Independent project
+
+**Student wellness questionnaire.** Build a questionnaire with study hours, sleep, stress and transport. Provide a review tab and clear units. Do not collect identifiers or store responses. Test at a narrow viewport. Submit the application source, a README explaining how to run it, and a short test report.
+
+## Assessment rubric
+
+| Criterion | Points |
+|---|---:|
+| Correct functionality | 40 |
+| Explanation and interpretation | 25 |
+| Interface clarity | 20 |
+| Testing and reproducibility | 15 |
+
+## Troubleshooting
+
+If an application fails to start, check package installation and syntax. If an output is blank, check matching identifiers and renderer types. Read the R console for errors; do not expose internal error details in a public application. Test valid, boundary and invalid inputs.
+
+## Summary
+
+This chapter developed the following skills: designing for a task; choosing input controls; layouts and visual hierarchy; tabs and conditional content; modern interfaces with bslib. The independent project integrates these skills into a complete application.
+
+## Further reading
+
+- [Shiny for R](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)

@@ -1,0 +1,172 @@
+# Working with Data and Tables
+
+## Learning objectives
+
+- Implement and explain filtering data reactively.
+- Implement and explain interactive tables.
+- Implement and explain missing data and summaries.
+- Implement and explain grouped summaries.
+- Develop a research dataset explorer with validated outputs.
+
+## Motivating application
+
+A research team wants to explore a synthetic dataset of 300 student records without repeatedly editing R scripts. The data contain study hours, sleep hours, stress scores, GPA and major. These are simulated observations, not actual student records. This chapter develops components of a research dataset explorer. The applications are intended for learning, not individual assessment or clinical decisions.
+
+## Preparation
+
+Install the packages listed in the project README. Each example is a complete app.R file in its own directory with a copy of the dataset. Open the file in RStudio and choose Run App, or use `shiny::runApp()` with the directory path.
+
+## Filtering data reactively
+
+Filtering selects rows that satisfy conditions. Keep the original data immutable and derive a filtered dataset in a reactive expression. Multiple outputs can then share exactly the same subset. An empty selection is a legitimate state, not a software failure; handle it explicitly. In this example, an empty major selection produces zero rows.
+
+### Worked example 6.1
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(checkboxGroupInput("major","Major",unique(wellness$Major),selected=unique(wellness$Major)), sliderInput("sleep","Sleep hours",3,10,c(3,10)),textOutput("n"),tableOutput("rows"))
+server <- function(input,output,session){
+ filtered <- reactive(subset(wellness, Major %in% input$major & SleepHours >= input$sleep[1] & SleepHours <= input$sleep[2]))
+ output$n <- renderText(paste("Records:",nrow(filtered())))
+ output$rows <- renderTable(head(filtered(),10))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is filtering data reactively. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Deselect all majors and confirm that the record count is zero.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Interactive tables
+
+DT provides pagination, searching and sorting. These browser controls are not automatically the same as server-side analysis filters. Explain which records a summary uses. Display precision should not change the underlying values. Escape untrusted text and avoid inserting uploaded content as HTML.
+
+### Worked example 6.2
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(DT)
+ui <- fluidPage(DTOutput("tbl"))
+server <- function(input,output,session){
+ output$tbl <- renderDT(datatable(wellness,rownames=FALSE,escape=TRUE,filter="top",options=list(pageLength=10)))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is interactive tables. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Sort GPA and search for Biology; compare table filtering with the previous app.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Missing data and summaries
+
+Missing values must be distinguished from zeros. mean(x, na.rm=TRUE) removes missing values, but an entirely missing column yields NaN. Report the number of available observations alongside each estimate. Missingness can introduce bias; removing incomplete records is not automatically justified.
+
+### Worked example 6.3
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+ui <- fluidPage(selectInput("v","Variable",c("GPA","SleepHours","StressScore")),tableOutput("s"))
+server <- function(input,output,session){
+ output$s <- renderTable({x <- wellness[[input$v]]; x[1:5] <- NA; z <- x[!is.na(x)]; data.frame(total=length(x),available=length(z),missing=sum(is.na(x)),mean=if(length(z)) mean(z) else NA_real_,sd=if(length(z)>1) sd(z) else NA_real_)})
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is missing data and summaries. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Explain the difference between total and available sample sizes.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Grouped summaries
+
+A grouped summary produces one row per category. Define the denominator before calculating percentages or means. A group average does not describe every individual in that group. In a dashboard, include group counts and retain units in column labels.
+
+### Worked example 6.4
+
+```r
+library(shiny)
+wellness <- read.csv("student-wellness.csv")
+library(dplyr)
+ui <- fluidPage(selectInput("v","Measure",c("GPA","SleepHours","StressScore")),tableOutput("s"))
+server <- function(input,output,session){
+ output$s <- renderTable(wellness |> group_by(Major) |> summarise(n=n(),average=mean(.data[[input$v]]),spread=sd(.data[[input$v]]),.groups="drop"))
+}
+shinyApp(ui,server)
+```
+
+### Reading the code
+
+The user interface declares controls and output containers. The server function connects those containers to computations. The input identifiers are strings in the interface and are accessed through `input` in the server. In this example, the central task is grouped summaries. Identify the reactive reads and trace which outputs depend on them. Code outside the server is loaded once per R process; do not modify shared data in response to individual sessions.
+
+### Investigation
+
+Check one group mean manually using a subset of the CSV.
+
+Record the initial state, the change you made and the observed result. Explain whether the change affects the data, its representation, or both.
+
+## Guided laboratory
+
+Run the four examples in order. For each, draw a dependency diagram from controls to outputs. Modify the final application to include a clear title, an explanation of the data source and a second output that answers a distinct research question. Test the initial state, a changed selection and a boundary condition. Record expected and observed results.
+
+
+## Extended worked investigation: Missingness and filtering
+
+A filter defines the population represented by a result. Report the number of retained rows and the number of missing values. A zero-row result is not evidence of a zero mean.
+
+```r
+x <- c(2, NA, 8)
+c(observed = sum(!is.na(x)), missing = sum(is.na(x)), mean = mean(x, na.rm = TRUE))
+```
+
+**Interpretation.** Two observed values, one missing value, mean 5.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the purpose of filtering data reactively and identify the relevant functions in Example 6.1.
+2. Deselect all majors and confirm that the record count is zero. Document the result and explain it in your own words.
+3. Explain the purpose of interactive tables and identify the relevant functions in Example 6.2.
+4. Sort GPA and search for Biology; compare table filtering with the previous app. Document the result and explain it in your own words.
+5. Explain the purpose of missing data and summaries and identify the relevant functions in Example 6.3.
+6. Explain the difference between total and available sample sizes. Document the result and explain it in your own words.
+7. Explain the purpose of grouped summaries and identify the relevant functions in Example 6.4.
+8. Check one group mean manually using a subset of the CSV. Document the result and explain it in your own words.
+9. Identify a misleading interpretation that a user might make in the research dataset explorer and revise the interface to discourage it.
+10. Design a test for a boundary condition and describe the expected result.
+
+## Independent project: Research dataset explorer
+
+Combine at least three techniques from this chapter into a standalone application. Include a README with setup instructions, a description of the data and a test table. Submit the complete source directory and a short interpretation of the results. Assess correctness (40%), usability (25%), reproducibility (20%) and interpretation (15%).
+
+## Troubleshooting
+
+If an output is blank, check that the UI identifier matches the server output name and that the rendering function matches the output container. Check the R console for errors. If a package is missing, install it before starting the app. If a data file is missing, run the app from its own directory.
+
+## Further reading
+
+- [Shiny documentation](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [ggplot2 documentation](https://ggplot2.tidyverse.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)
+- [Quarto documentation](https://quarto.org/)

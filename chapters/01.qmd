@@ -1,0 +1,154 @@
+# Getting Started with R Shiny
+
+## Learning objectives
+
+- Explain and apply from scripts to applications.
+- Explain and apply installation and setup.
+- Explain and apply the smallest useful application.
+- Explain and apply a histogram explorer.
+- Explain and apply reading and modifying an application.
+
+## Motivating question
+
+How can we develop a reliable histogram explorer that another person can use without editing R code?
+
+## From scripts to applications
+
+A conventional R script runs a sequence of instructions and produces a result. A Shiny application instead waits for user actions. A researcher can change a histogram bin count without editing the script. The underlying statistical operation remains the same; the difference is how and when it is invoked.
+
+```r
+hist(faithful$waiting, breaks = 20)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Installation and setup
+
+Install R first, then an editor such as RStudio. Install packages once per R library, but load them in each new session. Create a separate folder for each application and save its code as app.R. Run the application from that folder using shiny::runApp(). The browser is the interface; the R process performs computations. Closing the browser tab does not necessarily stop the R process.
+
+```r
+install.packages("shiny")
+# Run in a separate command after installation:
+# shiny::runApp("path/to/app")
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## The smallest useful application
+
+The UI describes what the reader sees. The server defines how outputs are calculated. shinyApp combines these two objects. The identifier greeting connects textOutput to output$greeting; it is not the visible label.
+
+```r
+library(shiny)
+ui <- fluidPage(textInput("name", "Your name", "Reader"), textOutput("greeting"))
+server <- function(input, output, session) {
+  output$greeting <- renderText(paste("Welcome,", input$name))
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## A histogram explorer
+
+The faithful dataset contains eruption duration and waiting time for Old Faithful geyser. The slider requests a number of breaks; hist may choose a nearby convenient number of bins. Changing the slider changes the representation, not the observations. Compare coarse and fine binning before making claims about distribution shape.
+
+```r
+library(shiny)
+ui <- fluidPage(titlePanel("Waiting times"), sliderInput("bins", "Requested bins", 5, 50, 20), plotOutput("histogram"))
+server <- function(input, output, session) {
+  output$histogram <- renderPlot({
+    hist(faithful$waiting, breaks = input$bins, col = "steelblue", border = "white", main = "Waiting times", xlab = "Minutes")
+  })
+}
+shinyApp(ui, server)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Reading and modifying an application
+
+Trace the identifier bins from the slider to input$bins. Trace histogram from plotOutput to output$histogram. A mismatch in spelling prevents the intended connection. Keep identifiers stable when changing visible labels. Modify one feature at a time and test the result before proceeding.
+
+```r
+names(faithful)
+summary(faithful$waiting)
+```
+
+### Investigate
+
+Before running the example, predict its result. Run the code, compare your prediction with the observed result, and identify which lines control the behavior. Change one relevant parameter or input and record the effect.
+
+## Guided laboratory
+
+Use the final application in this chapter as your starting point. Save a separate copy as app.R. Add a variable selector for waiting time or eruption duration, update axis labels and add a numerical summary. Compare three bin settings and explain why the shape appears different. Record expected and observed behavior for each test.
+
+
+## Extended worked investigation: Input and output contracts
+
+A histogram is a count of observations within intervals, not a density unless explicitly normalized. Changing bins changes the representation, not the observations. Keep the dataset fixed when comparing settings.
+
+```r
+hist(faithful$waiting, breaks = 15, xlab = "Waiting time (minutes)", main = "Waiting times")
+```
+
+**Interpretation.** Compare 5 and 30 breaks; the apparent peaks can change while the sample mean remains fixed.
+
+**Check your understanding.** Explain what the example establishes and identify one limitation. Reproduce the result before adapting it to a Shiny interface.
+
+## Practice exercises
+
+1. Explain the central idea of from scripts to applications in your own words. Identify a situation in which it is useful.
+
+2. Modify Example 1 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+3. Explain the central idea of installation and setup in your own words. Identify a situation in which it is useful.
+
+4. Modify Example 2 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+5. Explain the central idea of the smallest useful application in your own words. Identify a situation in which it is useful.
+
+6. Modify Example 3 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+7. Explain the central idea of a histogram explorer in your own words. Identify a situation in which it is useful.
+
+8. Modify Example 4 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+9. Explain the central idea of reading and modifying an application in your own words. Identify a situation in which it is useful.
+
+10. Modify Example 5 to demonstrate a different input, result or behavior. Describe the change and provide a reproducible test.
+
+## Independent project
+
+**Histogram explorer.** Add a variable selector for waiting time or eruption duration, update axis labels and add a numerical summary. Compare three bin settings and explain why the shape appears different. Submit the application source, a README explaining how to run it, and a short test report.
+
+## Assessment rubric
+
+| Criterion | Points |
+|---|---:|
+| Correct functionality | 40 |
+| Explanation and interpretation | 25 |
+| Interface clarity | 20 |
+| Testing and reproducibility | 15 |
+
+## Troubleshooting
+
+If an application fails to start, check package installation and syntax. If an output is blank, check matching identifiers and renderer types. Read the R console for errors; do not expose internal error details in a public application. Test valid, boundary and invalid inputs.
+
+## Summary
+
+This chapter developed the following skills: from scripts to applications; installation and setup; the smallest useful application; a histogram explorer; reading and modifying an application. The independent project integrates these skills into a complete application.
+
+## Further reading
+
+- [Shiny for R](https://shiny.posit.co/r/)
+- [Mastering Shiny](https://mastering-shiny.org/)
+- [bslib documentation](https://rstudio.github.io/bslib/)

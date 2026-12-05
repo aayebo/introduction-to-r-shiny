@@ -1,0 +1,39 @@
+# Datasets and Data Dictionaries
+
+
+All datasets are synthetic and must not be used for clinical or institutional decisions. The intended units below are instructional conventions.
+
+## student-wellness.csv
+
+300 records.
+
+| Variable | Meaning |
+|---|---|
+| `StudyHours` | Study hours (synthetic; intended weekly measure) |
+| `SleepHours` | Sleep hours (synthetic; intended nightly measure) |
+| `StressScore` | Synthetic numerical stress score; not a validated clinical scale |
+| `GPA` | Synthetic grade point average |
+| `Major` | Academic major category |
+
+## patients.csv
+
+240 records.
+
+| Variable | Meaning |
+|---|---|
+| `time` | Positive follow-up duration; use generic time units |
+| `status` | 1 = event, 0 = right censored |
+| `group` | Synthetic comparison group |
+| `age` | Age in years |
+
+## studies.csv
+
+12 records.
+
+| Variable | Meaning |
+|---|---|
+| `study` | Study identifier |
+| `yi` | Estimated log risk ratio |
+| `vi` | Sampling variance of log risk ratio |
+
+Use `read.csv()` and inspect `str()`, `summary()` and `colSums(is.na(d))` before analysis. Do not assume that synthetic associations generalize to real populations.

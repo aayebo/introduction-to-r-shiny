@@ -1,0 +1,12 @@
+/* Shared academic book identity */
+:root { --shiny-navy:#173451; --shiny-teal:#287a94; }
+body { line-height:1.7; }
+h1,h2,h3 { color:var(--shiny-navy); letter-spacing:-.015em; }
+a { color:#21677e; }
+.sidebar-title { font-weight:700; }
+.quarto-title-block .subtitle { color:#40576a; }
+pre.sourceCode { border:1px solid #dce5ec; border-radius:6px; padding:.7rem; }
+.cover-art { max-width:360px; width:100%; height:auto; display:block; margin:1rem auto 2rem; }
+.app-frame { width:100%; height:680px; border:1px solid #dce5ec; border-radius:8px; }
+@media(max-width:600px) { .app-frame { height:850px; } }
+@media print { .app-frame { display:none; } }

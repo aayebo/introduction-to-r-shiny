@@ -1,0 +1,17 @@
+# Welcome {.unnumbered}
+
+Learn to turn R analyses into interactive web applications through practical examples in statistics, mathematics and research.
+
+## Start learning
+
+- [Foundations of R Shiny](chapters/01.qmd)
+- [Interactive data visualization](chapters/05.qmd)
+- [Statistical simulation](chapters/09.qmd)
+- [Shiny modules](chapters/13.qmd)
+- [Application gallery](gallery.qmd)
+
+## How to use this book
+
+Read each chapter, reproduce the worked examples in R, and then complete the guided laboratory and independent project. Download application archives from the gallery, extract them, and run `shiny::runApp()` with the extracted application directory. Browser demonstrations are available only after the optional export and integration step described in the README.
+
+All synthetic datasets are for educational use, not clinical decision-making.
