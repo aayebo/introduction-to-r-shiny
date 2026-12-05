@@ -1,21 +1,28 @@
 name: Build and validate book
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: quarto-dev/quarto-actions/setup@v2
+
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
@@ -32,32 +39,70 @@ jobs:
             any::metafor
             any::shinylive
             any::testthat
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - run: python -m pip install pyyaml
+
       - name: Check R syntax and numerical examples
         run: Rscript scripts/test-source.R
+
       - name: Test capstone reactive servers
         run: Rscript tests/test-capstones.R
-      - name: Export browser applications
-        run: Rscript scripts/export-browser.R
-      - name: Integrate browser demonstrations
-        run: python scripts/integrate-browser.py
-      - name: Render HTML book
-        run: quarto render --to html
+
       - name: Install TinyTeX
         run: quarto install tinytex --no-prompt
-      - name: Render offline editions
+
+      - name: Render PDF edition
+        run: quarto render --to pdf
+
+      - name: Preserve PDF edition
         run: |
-          quarto render --to pdf
-          quarto render --to epub
+          mkdir -p publishing-artifacts
+          find _book -type f -name '*.pdf' -exec cp {} publishing-artifacts/ \;
+
+      - name: Render EPUB edition
+        run: quarto render --to epub
+
+      - name: Preserve EPUB edition
+        run: |
+          find _book -type f -name '*.epub' -exec cp {} publishing-artifacts/ \;
+
+      - name: Export browser applications
+        run: Rscript scripts/export-browser.R
+
+      - name: Integrate browser demonstrations
+        run: python scripts/integrate-browser.py
+
+      - name: Render HTML book
+        run: quarto render --to html
+
+      - name: Inspect generated output
+        run: |
+          echo "Current working directory:"
+          pwd
+          echo "Project files:"
+          ls -la
+          echo "Rendered book files:"
+          find _book -maxdepth 2 -type f | sort
+
       - name: Verify generated files
         run: python scripts/check-build.py
+
       - name: Save rendered website
         uses: actions/upload-artifact@v4
         with:
           name: introduction-to-r-shiny-website
           path: _book/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Save offline editions
+        uses: actions/upload-artifact@v4
+        with:
+          name: introduction-to-r-shiny-offline-editions
+          path: publishing-artifacts/
           if-no-files-found: error
           retention-days: 30
